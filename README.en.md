@@ -4,9 +4,15 @@
 
 Arisa Quiz is an offline quiz app for Windows. Import your own question banks, practice by chapter, and resume a saved session at any time. Your questions and practice history stay on your device.
 
+## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc25-title/Arisa-Quiz-v1-rc25-title-win-x64.zip)
+
+RC25 · 74.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc25-title)
+
+Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **`QuizApp.exe`**. Keep the other files in the folder. The .NET desktop runtime is included.
+
 ## Try a practice session
 
-1. Drag the [sample bank](fixtures/五种题型合成样本.quizbank.json) into the window or select **Import bank** and choose the file.
+1. Drag a `.quizbank.json` file from the `samples` folder into the window or select **Import bank** and choose the file.
 2. Check the questions and answers in the preview, then select **Confirm import**.
 3. Choose the chapters to practice, keep the original order or shuffle the questions, then select **Start practice**.
 

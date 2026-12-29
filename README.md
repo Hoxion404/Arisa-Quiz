@@ -4,9 +4,15 @@
 
 Arisa Quiz 是一款 Windows 离线刷题应用。你可以导入自己的题库，按章节练习，随时从存档继续。题库和练习记录都保存在本机。
 
+## [下载 Windows x64 版](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc25-title/Arisa-Quiz-v1-rc25-title-win-x64.zip)
+
+RC25 · ZIP 压缩包，74.9 MiB · [版本说明](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc25-title)
+
+右键点击下载的 ZIP，选择「全部解压」。打开解压后的文件夹，双击 **`QuizApp.exe`** 即可启动。请保留同目录的其他文件，软件已包含 .NET 桌面运行时。
+
 ## 第一次练习
 
-1. 将[示例题库](fixtures/五种题型合成样本.quizbank.json)拖入窗口，或点击「导入题库」选择文件。
+1. 将 `samples` 文件夹里的 `五种题型合成样本.quizbank.json` 拖入窗口，或点击「导入题库」选择文件。
 2. 在预览中核对题目和答案，点击「确认导入」。
 3. 选择要练习的章节，按题库顺序或随机出题，点击「开始练习」。
 
