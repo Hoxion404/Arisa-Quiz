@@ -229,23 +229,6 @@ public partial class MainWindow
         toggle.Click += Theme_Click;
         row.Children.Add(toggle);
         card.Children.Add(row);
-        AddMotionSetting(L("主题切换动效", "Theme transition", "テーマ切り替えのアニメーション"),
-            _settings.ThemeTransitionEnabled, FeedbackSetting.ThemeTransition);
-        AddMotionSetting(L("题库拖放动效", "Question bank drag-and-drop effects", "問題集のドラッグ＆ドロップ効果"),
-            _settings.ImportDragMotionEnabled, FeedbackSetting.ImportDragMotion);
-
-        void AddMotionSetting(string label, bool enabled, FeedbackSetting setting)
-        {
-            var checkBox = new CheckBox
-            {
-                Content = label, IsChecked = enabled, IsEnabled = _settingsAvailable,
-                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0)
-            };
-            checkBox.Checked += async (_, _) => await SaveFeedbackSettingAsync(checkBox, setting);
-            checkBox.Unchecked += async (_, _) => await SaveFeedbackSettingAsync(checkBox, setting);
-            card.Children.Add(checkBox);
-        }
-
         var particles = new CheckBox
         {
             Content = UiStrings.Text("粒子反馈"), IsChecked = _settings.ParticleFeedbackEnabled, IsEnabled = _settingsAvailable,
@@ -950,37 +933,27 @@ public partial class MainWindow
             ? files[0]
             : null;
 
-    private string? CopyableBankPath(DragEventArgs e) =>
-        !_importInProgress && !_closeAttemptRunning && !_allowClose && _services is not null &&
-        (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DroppedBankPath(e.Data) : null;
-
     private void Bank_PreviewDragOver(object sender, DragEventArgs e)
     {
-        var path = CopyableBankPath(e);
-        SetBankDropOutline(path is not null);
         if (!e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false)) return;
-        e.Effects = path is not null ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = !_importInProgress && !_closeAttemptRunning && _services is not null &&
+            (e.AllowedEffects & DragDropEffects.Copy) != 0 && DroppedBankPath(e.Data) is not null
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
         e.Handled = true;
     }
 
-    private void Bank_PreviewDragLeave(object sender, DragEventArgs e) => SetBankDropOutline(false);
-
     private async void Bank_PreviewDrop(object sender, DragEventArgs e)
     {
-        SetBankDropOutline(false);
         if (!e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false)) return;
-        var path = CopyableBankPath(e);
-        e.Effects = path is not null ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-        if (path is not null)
+        Bank_PreviewDragOver(sender, e);
+        if (e.Effects == DragDropEffects.Copy && DroppedBankPath(e.Data) is { } path)
             await ImportBankAsync(path);
     }
 
     private async Task ImportBankAsync(string? path = null, Control? launcher = null)
     {
         if (_importInProgress || _closeAttemptRunning) return;
-        var dragged = path is not null;
-        ClearImportMotion();
         _importInProgress = true;
         await _practiceTransitionGate.WaitAsync();
         try
@@ -994,7 +967,7 @@ public partial class MainWindow
             }
             var result = await _services.Import.StageAsync([new ImportSource(path)], new ImportOptions("local-quiz-bank"));
             if (!result.IsSuccess) { ShowError(result.Error!); return; }
-            await ShowImportPreviewAsync(result.Data!, dragged);
+            await ShowImportPreviewAsync(result.Data!);
         }
         finally
         {
@@ -1004,14 +977,14 @@ public partial class MainWindow
         }
     }
 
-    private async Task ShowImportPreviewAsync(ImportPreview p, bool dragged)
+    private async Task ShowImportPreviewAsync(ImportPreview p)
     {
         ImportReceipt? receipt = null;
-        var window = CreateImportPreviewWindow(p, value => receipt = value, dragged);
+        var window = CreateImportPreviewWindow(p, value => receipt = value);
         window.ShowDialog();
         if (receipt is null) return;
         _catalogSelection = new CatalogNodeRef(CatalogKind.Bank, receipt.BankId);
-        ShowImportReceipt(receipt, dragged);
+        ShowMessage(ImportReceiptText(receipt), UiStrings.Text("导入完成"));
         if (_page is "题库管理" or "开始刷题")
         {
             _conversionGuideOpen = false;
@@ -1019,53 +992,7 @@ public partial class MainWindow
         }
     }
 
-    private void ShowImportReceipt(ImportReceipt receipt, bool dragged)
-    {
-        var title = UiStrings.Text("导入完成");
-        var text = ImportReceiptText(receipt);
-        if (!dragged || !CanPlayImportMotion)
-        {
-            ShowMessage(text, title);
-            return;
-        }
-
-        var window = new Window
-        {
-            Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-            Background = (Brush)FindResource("SurfaceBrush"), Foreground = (Brush)FindResource("TextBrush"),
-            FontFamily = FontFamily, FontSize = FontSize, UseLayoutRounding = true, MinWidth = 340
-        };
-        var root = new DockPanel { Margin = new Thickness(20) };
-        var ok = new Button
-        {
-            Content = L("确定", "OK", "OK"), IsDefault = true, IsCancel = true,
-            HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0)
-        };
-        ok.Click += (_, _) => window.Close();
-        DockPanel.SetDock(ok, Dock.Bottom);
-        root.Children.Add(ok);
-        var row = new DockPanel();
-        var motion = CreateImportLightSheets(closing: true);
-        DockPanel.SetDock(motion, Dock.Left);
-        row.Children.Add(motion);
-        row.Children.Add(new TextBlock
-        {
-            Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 380,
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        root.Children.Add(row);
-        window.Content = root;
-        window.Loaded += (_, _) =>
-        {
-            ok.Focus();
-            if (CanPlayImportMotion) PlayImportSuccess(motion);
-        };
-        window.Closed += (_, _) => ClearImportSuccessMotion();
-        window.ShowDialog();
-    }
-
-    private Window CreateImportPreviewWindow(ImportPreview p, Action<ImportReceipt> committed, bool dragged)
+    private Window CreateImportPreviewWindow(ImportPreview p, Action<ImportReceipt> committed)
     {
         var window = new Window
         {
@@ -1109,7 +1036,6 @@ public partial class MainWindow
             if (allowClose) return;
             e.Cancel = true;
             if (busy) return;
-            ClearImportPreviewMotion();
             SetBusy(true);
 
             // Give WPF time to finish the initial Closing event before trying again.
@@ -1141,7 +1067,6 @@ public partial class MainWindow
         async Task CommitAsync(ImportMode mode, Button button)
         {
             if (busy || !button.IsEnabled) return;
-            ClearImportPreviewMotion();
             SetBusy(true);
             var warnings = p.Issues.Where(x => x.Severity == ErrorSeverity.Warning).Select(x => x.Id).ToArray();
             Result<ImportReceipt> result;
@@ -1177,10 +1102,9 @@ public partial class MainWindow
         buttons.Children.Add(clone);
         Grid.SetRow(conflict, 1);
         Grid.SetRow(buttons, 2);
-        var motion = dragged && CanPlayImportMotion ? CreateImportLightSheets(closing: false) : null;
         root.Children.Add(new ScrollViewer
         {
-            Content = BuildImportPreviewBody(p, motion), Focusable = false,
+            Content = BuildImportPreviewBody(p), Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
@@ -1188,16 +1112,6 @@ public partial class MainWindow
         root.Children.Add(buttons);
         window.Content = root;
         window.Loaded += (_, _) => cancel.Focus();
-        if (motion is not null)
-        {
-            window.Loaded += (_, _) =>
-            {
-                if (!CanPlayImportMotion) return;
-                _importPreviewMotion = motion;
-                motion.Play(TimeSpan.FromMilliseconds(330));
-            };
-            window.Closed += (_, _) => ClearImportPreviewMotion();
-        }
         return window;
     }
 
@@ -1205,33 +1119,9 @@ public partial class MainWindow
         ? UiStrings.Text("已有相同题库，本次未新增题目。")
         : $"已导入 {receipt.QuestionCount} 道题。";
 
-    private StackPanel BuildImportPreviewBody(ImportPreview p, ImportLightSheets? motion)
+    private StackPanel BuildImportPreviewBody(ImportPreview p)
     {
-        var body = new StackPanel();
-        var title = new TextBlock
-        {
-            Text = p.CandidateBank.Title, FontSize = 24, FontWeight = FontWeights.Bold,
-            TextWrapping = motion is null ? TextWrapping.NoWrap : TextWrapping.Wrap
-        };
-        var summary = new TextBlock
-        {
-            Text = $"章节 {p.Chapters.Count} · 题目 {p.Questions.Count} · 资源 {p.Assets.Count}",
-            Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 0, 12)
-        };
-        var heading = new StackPanel();
-        heading.Children.Add(title);
-        heading.Children.Add(summary);
-        if (motion is null) body.Children.Add(heading);
-        else
-        {
-            var header = new DockPanel();
-            motion.Margin = new Thickness(12, 0, 8, 0);
-            motion.VerticalAlignment = VerticalAlignment.Top;
-            DockPanel.SetDock(motion, Dock.Right);
-            header.Children.Add(motion);
-            header.Children.Add(heading);
-            body.Children.Add(header);
-        }
+        var body = new StackPanel(); body.Children.Add(new TextBlock { Text = p.CandidateBank.Title, FontSize = 24, FontWeight = FontWeights.Bold }); body.Children.Add(new TextBlock { Text = $"章节 {p.Chapters.Count} · 题目 {p.Questions.Count} · 资源 {p.Assets.Count}", Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 0, 12) });
         foreach (var issue in p.Issues)
         {
             var message = FeedbackText($"{issue.Severity} · {issue.Location ?? UiStrings.Text("文件")} · {issue.Message}", topMargin: 4);

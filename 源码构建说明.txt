@@ -1,0 +1,24 @@
+Arisa Quiz · RC25 删除与回收站 · Windows x64
+
+使用 Windows x64、.NET SDK 10.0.404 与 PowerShell。在源码 ZIP 的全新解压目录执行。下文的 dotnet 可换成本机项目 .tools\dotnet\dotnet.exe 的完整路径。请只在解压副本执行，测试与发布分别使用对应的锁文件。仅在上一条命令成功后继续。
+
+一、合成数据核心测试
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = "false"
+    Copy-Item -LiteralPath .\build\tests\QuizApp.Core.packages.lock.json -Destination .\src\QuizApp.Core\packages.lock.json -Force
+    dotnet restore .\tests\QuizApp.Core.Tests\QuizApp.Core.Tests.csproj --locked-mode -p:NuGetAudit=false
+    dotnet test .\tests\QuizApp.Core.Tests\QuizApp.Core.Tests.csproj -c Release --no-restore
+
+tmp\walkthrough-data\catalog.sqlite 是迁移测试所需的 v1 合成库，仅供测试。不得用实际用户数据替代。依赖版本和哈希沿用 RC24，测试锁仅保留通用 net10.0 依赖图。
+
+二、Windows x64 自包含构建
+在另一个全新解压目录执行。PathMap 仅规范编译器写入的调试路径，不需要目标目录存在，也不会写入该目录。
+    Copy-Item -LiteralPath .\build\win-x64\QuizApp.Core.packages.lock.json -Destination .\src\QuizApp.Core\packages.lock.json -Force
+    dotnet restore .\src\QuizApp.Desktop\QuizApp.Desktop.csproj -r win-x64 -p:SelfContained=true --locked-mode -p:NuGetAudit=false
+    dotnet publish .\src\QuizApp.Desktop\QuizApp.Desktop.csproj -c Release -r win-x64 --self-contained true --no-restore "-p:PathMap=$((Get-Location).Path)=D:\Agent\MausBot\Arisa Quiz" -o .\publish
+
+三、整理运行文件
+复制 publish 中除 .pdb 外的文件，保留相对路径。复制 build\win-x64 下的 licenses 目录和运行说明.txt。在运行目录下建立 samples 子目录，放入 fixtures 下的五种题型合成样本.quizbank.json，以及 tests\fixtures\synthetic 下的 b1.quizbank.json、b2.quizbank.json、manual-conversion.quizbank.json、rc3-media.quizbank.json。
+用 docs\qa\evidence\v1-rc25-build\win-x64-files.sha256 逐文件核对。使用同一 SDK、运行时和构建参数时共 419 个文件，ZIP 时间戳、压缩参数可能导致外层哈希不同。运行包不含数据库、测试代码、调试符号或预览。
+
+四、证据
+见 docs/qa/evidence/v1-rc25-build，含产品差异、66 项测试结果和 216 张 WPF 离屏截图。

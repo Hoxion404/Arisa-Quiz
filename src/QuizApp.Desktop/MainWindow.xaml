@@ -6,10 +6,8 @@
         WindowStartupLocation="CenterScreen" Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextBrush}" FontFamily="Microsoft YaHei UI" FontSize="14"
         UseLayoutRounding="True" AllowDrop="True"
-        PreviewDragEnter="Bank_PreviewDragOver" PreviewDragOver="Bank_PreviewDragOver"
-        PreviewDragLeave="Bank_PreviewDragLeave" PreviewDrop="Bank_PreviewDrop">
-  <Grid>
-  <Grid x:Name="ShellLayout" Background="{DynamicResource CanvasBrush}">
+        PreviewDragOver="Bank_PreviewDragOver" PreviewDrop="Bank_PreviewDrop">
+  <Grid x:Name="ShellLayout">
     <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border Background="{DynamicResource NavBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
       <DockPanel Margin="18,22,16,18">
@@ -71,11 +69,7 @@
                       Focusable="False" SizeChanged="PageScroll_SizeChanged" ScrollChanged="PageScroll_ScrollChanged">
           <ContentControl x:Name="PageHost" Focusable="False" Margin="24,26,24,30"/>
         </ScrollViewer>
-        <Border x:Name="BankDropOutline" Margin="1" BorderBrush="{DynamicResource AccentBrush}"
-                BorderThickness="1.5" CornerRadius="6" Visibility="Hidden" IsHitTestVisible="False" Focusable="False"/>
       </Grid>
     </Grid>
-  </Grid>
-    <Grid x:Name="ThemeMotionLayer" ClipToBounds="True" IsHitTestVisible="False" Focusable="False"/>
   </Grid>
 </Window>

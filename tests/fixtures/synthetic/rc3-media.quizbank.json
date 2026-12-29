@@ -1,0 +1,203 @@
+{
+    "format":  "local-quiz-bank",
+    "schemaVersion":  1,
+    "bank":  {
+                 "id":  "10000000-630f-4a01-8b3e-ceb1c4000000",
+                 "title":  "RC3 合成图片与作答",
+                 "groupTitle":  "验收样本"
+             },
+    "chapters":  [
+                     {
+                         "id":  "10000000-630f-4a01-8b3e-ceb1c4000001",
+                         "parentId":  null,
+                         "title":  "基础练习",
+                         "order":  0
+                     },
+                     {
+                         "id":  "10000000-630f-4a01-8b3e-ceb1c4000002",
+                         "parentId":  null,
+                         "title":  "文字作答",
+                         "order":  1
+                     }
+                 ],
+    "questions":  [
+                      {
+                          "id":  "20000000-630f-4a01-8b3e-ceb1c4000001",
+                          "revisionId":  "30000000-630f-4a01-8b3e-ceb1c4000001",
+                          "chapterId":  "10000000-630f-4a01-8b3e-ceb1c4000001",
+                          "order":  0,
+                          "type":  "single",
+                          "stem":  "图中的蓝色色块是什么形状？",
+                          "options":  [
+                                          {
+                                              "id":  "A",
+                                              "text":  "圆形",
+                                              "media":  [
+                                                            {
+                                                                "assetId":  "30f574e12fafc44a7201f4fbbca18bac828dfce7f13aef505349eb55b3bd8504",
+                                                                "alt":  "选项小图 42×26"
+                                                            }
+                                                        ]
+                                          },
+                                          {
+                                              "id":  "B",
+                                              "text":  "长方形"
+                                          },
+                                          {
+                                              "id":  "C",
+                                              "text":  "这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。这是用于验证夜间与窄窗折行的选项。"
+                                          }
+                                      ],
+                          "answer":  {
+                                         "optionIds":  [
+                                                           "B"
+                                                       ]
+                                     },
+                          "explanation":  "色块有四个直角，且相邻边长度不同，所以是长方形。",
+                          "stemMedia":  [
+                                            {
+                                                "assetId":  "aeebb074c2b8b71bfb8fff38330df0f8b5e9b393b3e630d5fbd98fd8d3ea8ca8",
+                                                "alt":  "供辨认的蓝色色块示意图"
+                                            },
+                                            {
+                                                "assetId":  "eb1ce79d8de06aea7e5a13bb01ec74f8ccb19ddadee3c4b86b7ea6c3f99e5d53",
+                                                "alt":  "题干大图 1350×780"
+                                            }
+                                        ],
+                          "explanationMedia":  [
+                                                   {
+                                                       "assetId":  "eb1ce79d8de06aea7e5a13bb01ec74f8ccb19ddadee3c4b86b7ea6c3f99e5d53",
+                                                       "alt":  "解析大图 1350×780"
+                                                   }
+                                               ]
+                      },
+                      {
+                          "id":  "20000000-630f-4a01-8b3e-ceb1c4000002",
+                          "revisionId":  "30000000-630f-4a01-8b3e-ceb1c4000002",
+                          "chapterId":  "10000000-630f-4a01-8b3e-ceb1c4000001",
+                          "order":  1,
+                          "type":  "multiple",
+                          "stem":  "下列哪些数是偶数？",
+                          "options":  [
+                                          {
+                                              "id":  "A",
+                                              "text":  "2"
+                                          },
+                                          {
+                                              "id":  "B",
+                                              "text":  "3"
+                                          },
+                                          {
+                                              "id":  "C",
+                                              "text":  "4"
+                                          }
+                                      ],
+                          "answer":  {
+                                         "optionIds":  [
+                                                           "A",
+                                                           "C"
+                                                       ]
+                                     },
+                          "explanation":  "2 和 4 能被 2 整除。"
+                      },
+                      {
+                          "id":  "20000000-630f-4a01-8b3e-ceb1c4000003",
+                          "revisionId":  "30000000-630f-4a01-8b3e-ceb1c4000003",
+                          "chapterId":  "10000000-630f-4a01-8b3e-ceb1c4000001",
+                          "order":  2,
+                          "type":  "indefinite",
+                          "stem":  "下列哪些是地球的天然卫星？",
+                          "options":  [
+                                          {
+                                              "id":  "A",
+                                              "text":  "火星"
+                                          },
+                                          {
+                                              "id":  "B",
+                                              "text":  "月球"
+                                          },
+                                          {
+                                              "id":  "C",
+                                              "text":  "北斗导航卫星"
+                                          }
+                                      ],
+                          "answer":  {
+                                         "optionIds":  [
+                                                           "B"
+                                                       ]
+                                     },
+                          "explanation":  "月球是地球的天然卫星。北斗导航卫星是人造卫星。"
+                      },
+                      {
+                          "id":  "20000000-630f-4a01-8b3e-ceb1c4000004",
+                          "revisionId":  "30000000-630f-4a01-8b3e-ceb1c4000004",
+                          "chapterId":  "10000000-630f-4a01-8b3e-ceb1c4000002",
+                          "order":  0,
+                          "type":  "fill",
+                          "stem":  "我们居住的行星是 {{b1}}。英文 lamp 的名词复数是 {{b2}}。",
+                          "options":  [
+
+                                      ],
+                          "answer":  {
+                                         "blanks":  [
+                                                        {
+                                                            "id":  "b1",
+                                                            "accepted":  [
+                                                                             "地球",
+                                                                             "Earth"
+                                                                         ]
+                                                        },
+                                                        {
+                                                            "id":  "b2",
+                                                            "accepted":  [
+                                                                             "lamps"
+                                                                         ]
+                                                        }
+                                                    ]
+                                     },
+                          "explanation":  "地球的英文为 Earth，lamp 加 -s 构成规则复数。"
+                      },
+                      {
+                          "id":  "20000000-630f-4a01-8b3e-ceb1c4000005",
+                          "revisionId":  "30000000-630f-4a01-8b3e-ceb1c4000005",
+                          "chapterId":  "10000000-630f-4a01-8b3e-ceb1c4000002",
+                          "order":  1,
+                          "type":  "short",
+                          "stem":  "为什么要在离线应用中把题目和作答一并保存在练习存档中？",
+                          "options":  [
+
+                                      ],
+                          "answer":  {
+                                         "reference":  "保留该轮题目的原版本和素材，题库编辑后仍能查看当时的内容。保留作答和进度可在关闭重开后续做。",
+                                         "points":  [
+                                                        {
+                                                            "id":  "p1",
+                                                            "text":  "保留当轮题目版本及素材"
+                                                        },
+                                                        {
+                                                            "id":  "p2",
+                                                            "text":  "重开后恢复作答和进度"
+                                                        }
+                                                    ]
+                                     },
+                          "explanation":  "可用这两个得分点自评，每轮独立查看。"
+                      }
+                  ],
+    "assets":  [
+                   {
+                       "id":  "aeebb074c2b8b71bfb8fff38330df0f8b5e9b393b3e630d5fbd98fd8d3ea8ca8",
+                       "mimeType":  "image/png",
+                       "dataBase64":  "iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAYAAADlNHIOAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADeSURBVHhe7dGxEYMAAMNARslkzMl2SU+JdLiI/s6NWx3fTB33I+8qwFgBxgowVoCxAowVYKwAYwUYK8BYAcYKMFaAsQKMKQE+5/WXMxQAzFAAMEMBwAwFADMUAMxQADBDAcAMBQAzFADMUAAwQwHADAUAMxQAzFAAMEMBwAwFADMUAMxQADBDAcAMBQAzFADMUAAwQwHADAUAMxQAzFAAMEMBwAwFADMUAMxQADBDAcAMBQAzFADMoATIcwUYK8BYAcYKMFaAsQKMFWCsAGMFGCvAWAHGCjBWgLECjP0Ag+UCHILWXR4AAAAASUVORK5CYII="
+                   },
+                   {
+                       "id":  "eb1ce79d8de06aea7e5a13bb01ec74f8ccb19ddadee3c4b86b7ea6c3f99e5d53",
+                       "mimeType":  "image/png",
+                       "dataBase64":  "iVBORw0KGgoAAAANSUhEUgAABUYAAAMMCAYAAACfUn1RAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABm5SURBVHhe7dtRDYMAEERB1CGsmuqvpH8bcMCbl8yJ2OSO8/P9AQAAAACUHP8jSZIkSZIkSaUMo5IkSZIkSZJyGUYlSZIkSZIk5XoMo/dfewAAAACAN9gMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITNMAoAAAAAJGyGUQAAAAAgYTOMAgAAAAAJm2EUAAAAAEjYDKMAAAAAQMJmGAUAAAAAEjbDKAAAAACQsBlGAQAAAICEzTAKAAAAACRshlEAAAAAIGEzjAIAAAAACZthFAAAAABI2AyjAAAAAEDCZhgFAAAAABI2wygAAAAAkLAZRgEAAACAhM0wCgAAAAAkbIZRAAAAACBhM4wCAAAAAAmbYRQAAAAASNgMowAAAABAwmYYBQAAAAASNsMoAAAAAJCwGUYBAAAAgITtMYxKkiRJkiRJ0tszjEqSJEmSJEnKZRiVJEmSJEmSlOsC8D4DrR0ZmX0AAAAASUVORK5CYII="
+                   },
+                   {
+                       "id":  "30f574e12fafc44a7201f4fbbca18bac828dfce7f13aef505349eb55b3bd8504",
+                       "mimeType":  "image/png",
+                       "dataBase64":  "iVBORw0KGgoAAAANSUhEUgAAACoAAAAaCAYAAADBuc72AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABSSURBVFhH7dKxDYAwEMXQTMQ6DMXQIDoraS1BJD/pX+3ixnGd9w4b79lBobYldP6NL0eFGqNCjVGhxqhQY1SoMSrUGBVqjAo1RoUaoyX0rwq1PVxGfeq9IHBaAAAAAElFTkSuQmCC"
+                   }
+               ]
+}

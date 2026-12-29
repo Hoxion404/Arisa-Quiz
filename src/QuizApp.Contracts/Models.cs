@@ -100,8 +100,6 @@ public sealed record AppSettings(string Theme = "Light")
  public IReadOnlyList<PomodoroPreset> PomodoroPresets { get; init; } = [];
  public long CompletedFocusMilliseconds { get; init; }
  public bool MilestoneFeedbackEnabled { get; init; } = true;
- public bool ImportDragMotionEnabled { get; init; } = true;
- public bool ThemeTransitionEnabled { get; init; } = true;
 }
 public sealed record ImportProgress(string Stage, int Completed, int Total, string? Message = null);
 
