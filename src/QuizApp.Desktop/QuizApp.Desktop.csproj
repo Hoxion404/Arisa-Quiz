@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><AssemblyName>QuizApp</AssemblyName><RootNamespace>QuizApp.Desktop</RootNamespace>
+    <ApplicationIcon>Assets\Arisa\Arisa.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Arisa\*.png" />
+    <Resource Include="Assets\Arisa\Arisa.ico" />
+    <EmbeddedResource Include="Assets\Sounds\correct.wav" LogicalName="QuizApp.Desktop.Resources.Correct.wav" />
+    <ProjectReference Include="..\QuizApp.Contracts\QuizApp.Contracts.csproj" />
+    <ProjectReference Include="..\QuizApp.Core\QuizApp.Core.csproj" />
+    <EmbeddedResource Include="..\..\docs\题库格式规则与外部AI转换.md">
+      <LogicalName>QuizApp.Desktop.Resources.ManualConversionPrompt.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\docs\题库格式规则与外部AI转换.ja.md" WithCulture="false">
+      <LogicalName>QuizApp.Desktop.Resources.ManualConversionPrompt.ja.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\docs\题库格式规则与外部AI转换.en.md" WithCulture="false">
+      <LogicalName>QuizApp.Desktop.Resources.ManualConversionPrompt.en.md</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

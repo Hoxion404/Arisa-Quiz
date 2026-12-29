@@ -1,0 +1,16 @@
+{
+  "id": "chatcmpl-synthetic-qa",
+  "object": "chat.completion",
+  "created": 0,
+  "model": "qa-stub",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{ malformed"
+      },
+      "finish_reason": "stop"
+    }
+  ]
+}

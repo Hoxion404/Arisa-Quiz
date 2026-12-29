@@ -1,0 +1,615 @@
+{
+  "title": "独立验收合成题库",
+  "sourceVersion": 1,
+  "banks": [
+    {
+      "key": "B1",
+      "name": "灯塔值守演练",
+      "chapters": [
+        {
+          "key": "C11",
+          "name": "灯号识别"
+        },
+        {
+          "key": "C12",
+          "name": "值守记录"
+        }
+      ],
+      "questions": [
+        {
+          "key": "Q01",
+          "chapter": "C11",
+          "type": "single",
+          "stem": "看题干图，蓝色图形是什么？",
+          "options": [
+            [
+              "A",
+              "圆形"
+            ],
+            [
+              "B",
+              "正方形"
+            ],
+            [
+              "C",
+              "三角形"
+            ],
+            [
+              "D",
+              "十字形"
+            ]
+          ],
+          "answer": [
+            "B"
+          ],
+          "explanation": "图的右侧是蓝色正方形，左侧是橙色三角形。解析图用外框指示右侧方形。",
+          "stemMedia": [
+            {
+              "path": "images/shape-prompt.png",
+              "alt": "左侧橙色三角形，右侧蓝色正方形"
+            }
+          ],
+          "explanationMedia": [
+            {
+              "path": "images/shape-explanation.png",
+              "alt": "黄色外框标记右侧蓝色正方形"
+            }
+          ]
+        },
+        {
+          "key": "Q02",
+          "chapter": "C11",
+          "type": "multiple",
+          "stem": "本演练约定随身携带手电和纸图。应携带哪些物品？",
+          "options": [
+            [
+              "A",
+              "手电"
+            ],
+            [
+              "B",
+              "玻璃杯"
+            ],
+            [
+              "C",
+              "纸图"
+            ],
+            [
+              "D",
+              "雨伞"
+            ]
+          ],
+          "answer": [
+            "A",
+            "C"
+          ],
+          "explanation": "约定的物品只有手电和纸图，两项均须选中。"
+        },
+        {
+          "key": "Q03",
+          "chapter": "C11",
+          "type": "indefinite",
+          "stem": "登记卡只印有「北门开放」。按卡片选出所有开放入口。",
+          "options": [
+            [
+              "A",
+              "南门"
+            ],
+            [
+              "B",
+              "北门"
+            ],
+            [
+              "C",
+              "西门"
+            ],
+            [
+              "D",
+              "东门"
+            ]
+          ],
+          "answer": [
+            "B"
+          ],
+          "explanation": "登记卡只列出北门，所以标准答案只有一项。"
+        },
+        {
+          "key": "Q04",
+          "chapter": "C12",
+          "type": "fill",
+          "stem": "抄写值守点别名。记录员可把弯曲的河段写作「河湾」或「河曲」。填写其中一个：____。",
+          "blanks": [
+            {
+              "key": "b1",
+              "label": "值守点别名",
+              "accepted": [
+                "河湾",
+                "河曲"
+              ]
+            }
+          ],
+          "explanation": "这道合成题明确将河湾与河曲设为同一空的两个可接受答案。"
+        },
+        {
+          "key": "Q05",
+          "chapter": "C12",
+          "type": "short",
+          "stem": "交班前要核对离岗时间并交还门钥匙。请写下这两项操作。",
+          "reference": "核对离岗时间；把门钥匙交还到交接台。",
+          "points": [
+            {
+              "key": "p1",
+              "text": "核对离岗时间"
+            },
+            {
+              "key": "p2",
+              "text": "交还门钥匙"
+            }
+          ],
+          "explanation": "第一个得分点检查时间，第二个检查钥匙是否归还。提交后按实际涵盖内容自评。"
+        },
+        {
+          "key": "Q06",
+          "chapter": "C12",
+          "type": "indefinite",
+          "stem": "巡查约定只记录风速和浪高。选出所有需要记录的项目。",
+          "options": [
+            [
+              "A",
+              "路灯编号"
+            ],
+            [
+              "B",
+              "风速"
+            ],
+            [
+              "C",
+              "门牌颜色"
+            ],
+            [
+              "D",
+              "浪高"
+            ]
+          ],
+          "answer": [
+            "B",
+            "D"
+          ],
+          "explanation": "本题有两个正确项，按任意顺序选择风速和浪高均可。"
+        }
+      ]
+    },
+    {
+      "key": "B2",
+      "name": "雾港通信演练",
+      "chapters": [
+        {
+          "key": "C21",
+          "name": "消息登记"
+        },
+        {
+          "key": "C211",
+          "parent": "C21",
+          "name": "登记复核"
+        },
+        {
+          "key": "C22",
+          "name": "交接实务"
+        }
+      ],
+      "questions": [
+        {
+          "key": "Q07",
+          "chapter": null,
+          "type": "single",
+          "stem": "此演练的联络编号是 17。请选择联络编号。",
+          "options": [
+            [
+              "A",
+              "71"
+            ],
+            [
+              "B",
+              "11"
+            ],
+            [
+              "C",
+              "17"
+            ],
+            [
+              "D",
+              "77"
+            ]
+          ],
+          "answer": [
+            "C"
+          ],
+          "explanation": "约定的号码是 17。此题直属题库，整本范围应收录。"
+        },
+        {
+          "key": "Q08",
+          "chapter": "C211",
+          "type": "multiple",
+          "stem": "消息头必须写发信人及发送时间。请选择全部必填项。",
+          "options": [
+            [
+              "A",
+              "发信人"
+            ],
+            [
+              "B",
+              "字体"
+            ],
+            [
+              "C",
+              "纸张重量"
+            ],
+            [
+              "D",
+              "发送时间"
+            ]
+          ],
+          "answer": [
+            "A",
+            "D"
+          ],
+          "explanation": "消息头只要求发信人和发送时间。\n逐一核对，别把「字体」列为必填。"
+        },
+        {
+          "key": "Q09",
+          "chapter": "C22",
+          "type": "fill",
+          "stem": "按提示补齐两空。港名可写「雾港」或「雾湾」：____。信号代号可写 Blue Signal 或 Azure Signal：____。",
+          "blanks": [
+            {
+              "key": "b1",
+              "label": "港名",
+              "accepted": [
+                "雾港",
+                "雾湾"
+              ]
+            },
+            {
+              "key": "b2",
+              "label": "信号代号",
+              "accepted": [
+                "Blue Signal",
+                "Azure Signal"
+              ]
+            }
+          ],
+          "explanation": "港名和信号代号都要命中对应空位；支持约定的空白及大小写归一化。"
+        },
+        {
+          "key": "Q10",
+          "chapter": "C22",
+          "type": "short",
+          "stem": "值守员收到消息后，要回报消息编号并标记接收时间。请说明如何确认接收。",
+          "reference": "回报收到的消息编号，并在记录中标记接收时间。",
+          "points": [
+            {
+              "key": "p1",
+              "text": "回报消息编号"
+            },
+            {
+              "key": "p2",
+              "text": "标记接收时间"
+            }
+          ],
+          "explanation": "验收时分别勾选编号和接收时间两个得分点。"
+        },
+        {
+          "key": "Q11",
+          "chapter": "C21",
+          "type": "single",
+          "stem": "规定先登记，后复核。应先做什么？",
+          "options": [
+            [
+              "A",
+              "登记"
+            ],
+            [
+              "B",
+              "归档"
+            ],
+            [
+              "C",
+              "复核"
+            ],
+            [
+              "D",
+              "销毁"
+            ]
+          ],
+          "answer": [
+            "A"
+          ],
+          "explanation": "顺序是先登记后复核。此题用于检查遍历时父章直属题先于子章题。"
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "case": "J01",
+      "question": "Q01",
+      "input": [
+        "B"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J02",
+      "question": "Q01",
+      "input": [
+        "A"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J03",
+      "question": "Q02",
+      "input": [
+        "C",
+        "A"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J04",
+      "question": "Q02",
+      "input": [
+        "A"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J05",
+      "question": "Q02",
+      "input": [
+        "A",
+        "B",
+        "C"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J06",
+      "question": "Q03",
+      "input": [
+        "B"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J07",
+      "question": "Q03",
+      "input": [
+        "B",
+        "C"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J08",
+      "question": "Q06",
+      "input": [
+        "D",
+        "B"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J09",
+      "question": "Q06",
+      "input": [
+        "D"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J10",
+      "question": "Q04",
+      "input": {
+        "b1": " 河曲 "
+      },
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J11",
+      "question": "Q04",
+      "input": {
+        "b1": "河湾"
+      },
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J12",
+      "question": "Q04",
+      "input": {
+        "b1": "海湾"
+      },
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J13",
+      "question": "Q09",
+      "input": {
+        "b1": "雾湾",
+        "b2": "  AZURE   SIGNAL  "
+      },
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J14",
+      "question": "Q09",
+      "input": {
+        "b1": "雾港",
+        "b2": "Ｂｌｕｅ Signal"
+      },
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J15",
+      "question": "Q05",
+      "input": {
+        "text": "核对离岗时间。"
+      },
+      "state": "PendingSelfReview"
+    },
+    {
+      "case": "J16",
+      "question": "Q05",
+      "input": {
+        "text": "核对离岗时间。",
+        "metPoints": [
+          "p1"
+        ],
+        "selfVerdict": "Incorrect"
+      },
+      "state": "Graded",
+      "verdict": "Incorrect"
+    },
+    {
+      "case": "J17",
+      "question": "Q05",
+      "input": {
+        "text": "核对离岗时间并交还门钥匙。",
+        "metPoints": [
+          "p1",
+          "p2"
+        ],
+        "selfVerdict": "Correct"
+      },
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J18",
+      "question": "Q06",
+      "action": "Skip",
+      "state": "Skipped"
+    },
+    {
+      "case": "J19",
+      "question": "Q07",
+      "input": [
+        "C"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J20",
+      "question": "Q08",
+      "input": [
+        "D",
+        "A"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J21",
+      "question": "Q10",
+      "input": {
+        "text": "回报收到的消息编号，并在记录中标记接收时间。",
+        "metPoints": [
+          "p1",
+          "p2"
+        ],
+        "selfVerdict": "Correct"
+      },
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J22",
+      "question": "Q11",
+      "input": [
+        "A"
+      ],
+      "state": "Graded",
+      "verdict": "Correct"
+    },
+    {
+      "case": "J23",
+      "question": "Q01",
+      "input": [
+        "C"
+      ],
+      "state": "Graded",
+      "verdict": "Incorrect"
+    }
+  ],
+  "sessions": [
+    {
+      "key": "S1",
+      "bank": "B1",
+      "order": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06"
+      ],
+      "finalCases": [
+        "J02",
+        "J04",
+        "J06",
+        "J10",
+        "J16",
+        "J08"
+      ],
+      "counts": {
+        "graded": 6,
+        "correct": 3,
+        "wrong": 3,
+        "skipped": 0,
+        "pendingSelfReview": 0
+      }
+    },
+    {
+      "key": "S2",
+      "bank": "B1",
+      "order": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06"
+      ],
+      "finalCases": [
+        "J23",
+        "J03",
+        "J07",
+        "J11",
+        "J17",
+        "J18"
+      ],
+      "counts": {
+        "graded": 5,
+        "correct": 3,
+        "wrong": 2,
+        "skipped": 1,
+        "pendingSelfReview": 0
+      }
+    }
+  ]
+}

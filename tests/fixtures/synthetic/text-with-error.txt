@@ -1,0 +1,21 @@
+# Message records
+[single] 1. The contact number is 17. Select the contact number.
+A. 71
+B. 11
+C. 17
+D. 77
+Answer: C
+Explanation: The agreed contact number is 17.
+
+## Review
+[multiple] 2. The header requires the sender and send time.
+A. Sender
+B. Font
+C. Paper weight
+D. Send time
+Answer: A,D
+Explanation: Both required fields belong in the header.
+
+[single] 3. This block has no answer.
+A. Morning
+B. Evening

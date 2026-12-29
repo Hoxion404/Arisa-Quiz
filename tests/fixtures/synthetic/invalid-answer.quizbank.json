@@ -1,0 +1,219 @@
+{
+  "format": "local-quiz-bank",
+  "schemaVersion": 1,
+  "bank": {
+    "id": "bc496380-7755-56d6-a1da-179a6dfb4d44",
+    "title": "灯塔值守演练",
+    "groupTitle": "独立验收演练"
+  },
+  "chapters": [
+    {
+      "id": "abe66410-b9c5-5a25-b342-9a798672ed81",
+      "parentId": null,
+      "title": "灯号识别",
+      "order": 0
+    },
+    {
+      "id": "c493a8ab-1948-5047-9988-9403d8da3a35",
+      "parentId": null,
+      "title": "值守记录",
+      "order": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": "352b9f30-d4a1-58ba-a521-6cf689ac4948",
+      "revisionId": "2f1cf8d4-32be-5139-b330-475ff2d0e8c6",
+      "chapterId": "abe66410-b9c5-5a25-b342-9a798672ed81",
+      "order": 0,
+      "type": "single",
+      "stem": "看题干图，蓝色图形是什么？",
+      "options": [
+        {
+          "id": "A",
+          "text": "圆形"
+        },
+        {
+          "id": "B",
+          "text": "正方形"
+        },
+        {
+          "id": "C",
+          "text": "三角形"
+        },
+        {
+          "id": "D",
+          "text": "十字形"
+        }
+      ],
+      "answer": null,
+      "explanation": "图的右侧是蓝色正方形，左侧是橙色三角形。解析图用外框指示右侧方形。",
+      "stemMedia": [
+        {
+          "assetId": "88f6d75d5631f52a8c4fef5d1b1d92226ecafb357ba5c1325ee22ae7c02f1c4c",
+          "alt": "左侧橙色三角形，右侧蓝色正方形"
+        }
+      ],
+      "explanationMedia": [
+        {
+          "assetId": "015d1a7b72ca8f34f831e96d05e8448210a0667d9913ff720449025ef17921a5",
+          "alt": "黄色外框标记右侧蓝色正方形"
+        }
+      ]
+    },
+    {
+      "id": "efd0609c-fca8-55b4-9647-18b9ae9f4410",
+      "revisionId": "0132a237-327e-5f43-8c42-f00660907652",
+      "chapterId": "abe66410-b9c5-5a25-b342-9a798672ed81",
+      "order": 1,
+      "type": "multiple",
+      "stem": "本演练约定随身携带手电和纸图。应携带哪些物品？",
+      "options": [
+        {
+          "id": "A",
+          "text": "手电"
+        },
+        {
+          "id": "B",
+          "text": "玻璃杯"
+        },
+        {
+          "id": "C",
+          "text": "纸图"
+        },
+        {
+          "id": "D",
+          "text": "雨伞"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "A",
+          "C"
+        ]
+      },
+      "explanation": "约定的物品只有手电和纸图，两项均须选中。"
+    },
+    {
+      "id": "370615f4-bcb8-5f2c-8a6e-331b6db73f67",
+      "revisionId": "6b2d9fc1-9f1d-5b6a-a4d5-bac27cceb411",
+      "chapterId": "abe66410-b9c5-5a25-b342-9a798672ed81",
+      "order": 2,
+      "type": "indefinite",
+      "stem": "登记卡只印有「北门开放」。按卡片选出所有开放入口。",
+      "options": [
+        {
+          "id": "A",
+          "text": "南门"
+        },
+        {
+          "id": "B",
+          "text": "北门"
+        },
+        {
+          "id": "C",
+          "text": "西门"
+        },
+        {
+          "id": "D",
+          "text": "东门"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "B"
+        ]
+      },
+      "explanation": "登记卡只列出北门，所以标准答案只有一项。"
+    },
+    {
+      "id": "46bf99e0-626a-55b8-95f4-a38bf9907b1a",
+      "revisionId": "f184b02a-5ded-5cc6-9658-327d305a64cc",
+      "chapterId": "c493a8ab-1948-5047-9988-9403d8da3a35",
+      "order": 0,
+      "type": "fill",
+      "stem": "抄写值守点别名。记录员可把弯曲的河段写作「河湾」或「河曲」。填写其中一个：{{b1}}。",
+      "options": [],
+      "answer": {
+        "blanks": [
+          {
+            "id": "b1",
+            "accepted": [
+              "河湾",
+              "河曲"
+            ]
+          }
+        ]
+      },
+      "explanation": "这道合成题明确将河湾与河曲设为同一空的两个可接受答案。"
+    },
+    {
+      "id": "81c2746b-b1fa-597c-9bbe-b089958d37e9",
+      "revisionId": "72c5cd31-6bc5-5d59-9b11-e0e92dc229ef",
+      "chapterId": "c493a8ab-1948-5047-9988-9403d8da3a35",
+      "order": 1,
+      "type": "short",
+      "stem": "交班前要核对离岗时间并交还门钥匙。请写下这两项操作。",
+      "options": [],
+      "answer": {
+        "reference": "核对离岗时间；把门钥匙交还到交接台。",
+        "points": [
+          {
+            "id": "p1",
+            "text": "核对离岗时间"
+          },
+          {
+            "id": "p2",
+            "text": "交还门钥匙"
+          }
+        ]
+      },
+      "explanation": "第一个得分点检查时间，第二个检查钥匙是否归还。提交后按实际涵盖内容自评。"
+    },
+    {
+      "id": "00c6d96c-cd2b-5eaa-bf7a-0c431784c953",
+      "revisionId": "19593a50-d9a4-5a70-be62-9a336f49eb7e",
+      "chapterId": "c493a8ab-1948-5047-9988-9403d8da3a35",
+      "order": 2,
+      "type": "indefinite",
+      "stem": "巡查约定只记录风速和浪高。选出所有需要记录的项目。",
+      "options": [
+        {
+          "id": "A",
+          "text": "路灯编号"
+        },
+        {
+          "id": "B",
+          "text": "风速"
+        },
+        {
+          "id": "C",
+          "text": "门牌颜色"
+        },
+        {
+          "id": "D",
+          "text": "浪高"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "B",
+          "D"
+        ]
+      },
+      "explanation": "本题有两个正确项，按任意顺序选择风速和浪高均可。"
+    }
+  ],
+  "assets": [
+    {
+      "id": "88f6d75d5631f52a8c4fef5d1b1d92226ecafb357ba5c1325ee22ae7c02f1c4c",
+      "mimeType": "image/png",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAA4CAIAAACNJ2r1AAAAvUlEQVR42u3ZwQnCUBBF0XTiyqbswiZtxCYUXCi4E0k0f0acyYFbwONs33S53jTThAAQIECAAAECBEiAAAECBGirQOfjPnvr7nAKDNA/AT10ngECNKCTbQSoI9CLTqoRoHZAb3XyjAD1AprRSTIC1AhoUSfDCFAXoA91wo0AtQD6SifWCFB9oBU6gUaAigOt1okyAlQZaFAnxAhQWaAQnXEjQDWBAnV+cA355gEBAgQIkAABAgQIECBAgDbfHfxl8k/g3CvMAAAAAElFTkSuQmCC"
+    },
+    {
+      "id": "015d1a7b72ca8f34f831e96d05e8448210a0667d9913ff720449025ef17921a5",
+      "mimeType": "image/png",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAA4CAIAAACNJ2r1AAAAyElEQVR42u3awQnCUBBF0XTiyqbswj5sSxuxCQUXCu6CRPP/JOrjwF0PzNnODJfrTRMNCAABAgQIECBAgAQoEOh4GFYIUDrQF+cDWgvovN8uvcBmdyoM0C8BPXSeAQLUobOEEaB0oJFOuRGgaKCXOrVGgHKBJnQKjQCFAr3VqTIClAj0oU6JEaA4oFk6/UaAsoAadDqNAAUBNev0GAFKAerUaTYCFAFUotNmBOj/gQp1Gozc5gF5fwHkBU+AAAECBAgQIEACNLM7+GxWQFNNHWMAAAAASUVORK5CYII="
+    }
+  ]
+}

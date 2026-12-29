@@ -1,0 +1,16 @@
+{
+  "id": "chatcmpl-synthetic-qa",
+  "object": "chat.completion",
+  "created": 0,
+  "model": "qa-stub",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"format\":\"local-quiz-bank\",\"schemaVersion\":1,\"bank\":{\"id\":\"df54fe24-ebeb-5714-9758-c1fcfc62c654\",\"title\":\"Message drill\",\"groupTitle\":\"独立验收演练\"},\"chapters\":[{\"id\":\"494a2c1a-b3d1-54ea-8e3f-5ee7e826eb53\",\"parentId\":null,\"title\":\"Message records\",\"order\":0},{\"id\":\"cc4e5973-7892-5326-9e57-bbf85a0c0147\",\"parentId\":\"494a2c1a-b3d1-54ea-8e3f-5ee7e826eb53\",\"title\":\"Review\",\"order\":0}],\"questions\":[{\"id\":\"e2a9e0f5-ff74-5daa-b350-0e86a5a14ccb\",\"revisionId\":\"41f918bc-a023-50cc-b202-3c26360880f8\",\"chapterId\":\"494a2c1a-b3d1-54ea-8e3f-5ee7e826eb53\",\"order\":0,\"type\":\"single\",\"stem\":\"The contact number is 17. Select the contact number.\",\"options\":[{\"id\":\"A\",\"text\":\"71\"},{\"id\":\"B\",\"text\":\"11\"},{\"id\":\"C\",\"text\":\"17\"},{\"id\":\"D\",\"text\":\"77\"}],\"answer\":{\"optionIds\":[\"Z\"]},\"explanation\":\"The agreed contact number is 17.\"},{\"id\":\"6656c219-e568-5ca7-b317-d70a50038d67\",\"revisionId\":\"e2df0e55-e95c-5758-aedc-609421e68c64\",\"chapterId\":\"cc4e5973-7892-5326-9e57-bbf85a0c0147\",\"order\":0,\"type\":\"multiple\",\"stem\":\"The header requires the sender and send time.\",\"options\":[{\"id\":\"A\",\"text\":\"Sender\"},{\"id\":\"B\",\"text\":\"Font\"},{\"id\":\"C\",\"text\":\"Paper weight\"},{\"id\":\"D\",\"text\":\"Send time\"}],\"answer\":{\"optionIds\":[\"A\",\"D\"]},\"explanation\":\"Both required fields belong in the header.\"}],\"assets\":[]}"
+      },
+      "finish_reason": "stop"
+    }
+  ]
+}

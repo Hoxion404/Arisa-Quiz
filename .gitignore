@@ -1,0 +1,13 @@
+/.tools/
+/tmp/
+/release/
+/docs/qa/
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.bak
+*.log
+.env
+*.pfx

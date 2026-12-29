@@ -1,0 +1,180 @@
+{
+  "format": "local-quiz-bank",
+  "schemaVersion": 1,
+  "bank": {
+    "id": "de2bf0b0-be9a-53b0-ba7a-20daa9e8a591",
+    "title": "雾港通信演练",
+    "groupTitle": "独立验收演练"
+  },
+  "chapters": [
+    {
+      "id": "e5a13147-29f1-5628-ad50-5c352358ca91",
+      "parentId": null,
+      "title": "消息登记",
+      "order": 0
+    },
+    {
+      "id": "9f11fe39-238f-5e19-9d81-a33b17272193",
+      "parentId": "e5a13147-29f1-5628-ad50-5c352358ca91",
+      "title": "登记复核",
+      "order": 0
+    },
+    {
+      "id": "8153a705-bcca-5331-96d2-271dd9f7d877",
+      "parentId": null,
+      "title": "交接实务",
+      "order": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": "2a862e1c-fffe-5766-a3d4-30baa3d7e69e",
+      "revisionId": "6744a26b-6324-5677-bede-54264c448b6a",
+      "chapterId": null,
+      "order": 0,
+      "type": "single",
+      "stem": "此演练的联络编号是 17。请选择联络编号。",
+      "options": [
+        {
+          "id": "A",
+          "text": "71"
+        },
+        {
+          "id": "B",
+          "text": "11"
+        },
+        {
+          "id": "C",
+          "text": "17"
+        },
+        {
+          "id": "D",
+          "text": "77"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "C"
+        ]
+      },
+      "explanation": "约定的号码是 17。此题直属题库，整本范围应收录。"
+    },
+    {
+      "id": "72a611bc-353d-5847-96d5-963403bb87ee",
+      "revisionId": "83eac2e8-da6f-574e-aab3-c219be5efee6",
+      "chapterId": "9f11fe39-238f-5e19-9d81-a33b17272193",
+      "order": 0,
+      "type": "multiple",
+      "stem": "消息头必须写发信人及发送时间。请选择全部必填项。",
+      "options": [
+        {
+          "id": "A",
+          "text": "发信人"
+        },
+        {
+          "id": "B",
+          "text": "字体"
+        },
+        {
+          "id": "C",
+          "text": "纸张重量"
+        },
+        {
+          "id": "D",
+          "text": "发送时间"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "A",
+          "D"
+        ]
+      },
+      "explanation": "消息头只要求发信人和发送时间。\n逐一核对，别把「字体」列为必填。"
+    },
+    {
+      "id": "b0b3537e-4042-55c3-9a7c-091ee5ff93fc",
+      "revisionId": "71db7be7-2b8f-56ef-baa7-a25c6aaf473f",
+      "chapterId": "8153a705-bcca-5331-96d2-271dd9f7d877",
+      "order": 0,
+      "type": "fill",
+      "stem": "按提示补齐两空。港名可写「雾港」或「雾湾」：{{b1}}。信号代号可写 Blue Signal 或 Azure Signal：{{b2}}。",
+      "options": [],
+      "answer": {
+        "blanks": [
+          {
+            "id": "b1",
+            "accepted": [
+              "雾港",
+              "雾湾"
+            ]
+          },
+          {
+            "id": "b2",
+            "accepted": [
+              "Blue Signal",
+              "Azure Signal"
+            ]
+          }
+        ]
+      },
+      "explanation": "港名和信号代号都要命中对应空位；支持约定的空白及大小写归一化。"
+    },
+    {
+      "id": "76ca1507-2bc6-5c62-89ba-447422572e16",
+      "revisionId": "e2b37aef-352e-525f-b98d-ec23814ae7bf",
+      "chapterId": "8153a705-bcca-5331-96d2-271dd9f7d877",
+      "order": 1,
+      "type": "short",
+      "stem": "值守员收到消息后，要回报消息编号并标记接收时间。请说明如何确认接收。",
+      "options": [],
+      "answer": {
+        "reference": "回报收到的消息编号，并在记录中标记接收时间。",
+        "points": [
+          {
+            "id": "p1",
+            "text": "回报消息编号"
+          },
+          {
+            "id": "p2",
+            "text": "标记接收时间"
+          }
+        ]
+      },
+      "explanation": "验收时分别勾选编号和接收时间两个得分点。"
+    },
+    {
+      "id": "446248a6-1b2c-5f79-9e3a-d6b1580bd564",
+      "revisionId": "3391d38c-4155-5599-89c2-22790b25a4df",
+      "chapterId": "e5a13147-29f1-5628-ad50-5c352358ca91",
+      "order": 0,
+      "type": "single",
+      "stem": "规定先登记，后复核。应先做什么？",
+      "options": [
+        {
+          "id": "A",
+          "text": "登记"
+        },
+        {
+          "id": "B",
+          "text": "归档"
+        },
+        {
+          "id": "C",
+          "text": "复核"
+        },
+        {
+          "id": "D",
+          "text": "销毁"
+        }
+      ],
+      "answer": {
+        "optionIds": [
+          "A"
+        ]
+      },
+      "explanation": "顺序是先登记后复核。此题用于检查遍历时父章直属题先于子章题。"
+    }
+  ],
+  "assets": []
+}
