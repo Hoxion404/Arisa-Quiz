@@ -17,11 +17,16 @@ public partial class MainWindow
         private readonly Button _binButton, _removeNode, _removeQuestions;
         private Button? _returnFocus;
         private bool _confirming;
+        private bool _returnToBinOnCancel;
         private string BinTitle => _owner.L("回收站", "Recycle bin", "ごみ箱");
         private string RemoveTitle => _owner.L("移入回收站", "Move to bin", "ごみ箱に移動");
+        private string PurgeTitle => _owner.L("永久删除", "Delete permanently", "完全に削除");
+        private string EmptyBinTitle => _owner.L("清空回收站", "Empty recycle bin", "ごみ箱を空にする");
         private string Unavailable => _owner.L("回收站服务暂不可用。请稍后重试。",
             "Recycle bin unavailable. Try again later.", "ごみ箱を利用できません。後でもう一度お試しください。");
         private Button? _backToDirectory;
+        private Button? _emptyBinButton;
+        private TrashView? _binView;
 
         private void UpdateRecycleControls(bool writable, bool inBank, CatalogKind? kind)
         {
@@ -69,6 +74,11 @@ public partial class MainWindow
         private Task CloseReviewAsync()
         {
             if (_mutating) return Task.CompletedTask;
+            if (_returnToBinOnCancel)
+            {
+                _returnToBinOnCancel = false;
+                return OpenBinAsync();
+            }
             ExitReview();
             return Task.CompletedTask;
         }
@@ -76,7 +86,10 @@ public partial class MainWindow
         private void ExitReview()
         {
             ++_binRequest;
+            _returnToBinOnCancel = false;
             _backToDirectory = null;
+            _emptyBinButton = null;
+            _binView = null;
             _binStatus = null;
             _batches = null;
             _review.Visibility = Visibility.Collapsed;
@@ -103,23 +116,35 @@ public partial class MainWindow
         private TextBlock? _binStatus;
         private StackPanel? _batches;
 
-        private async Task OpenBinAsync()
+        private Task OpenBinAsync() => OpenBinAsync("", false);
+
+        private async Task OpenBinAsync(string notice, bool error = false)
         {
             if (!IsCurrent || _mutating || _previewing || _refreshing || _loadingEditor) return;
+            _returnToBinOnCancel = false;
             var card = StartReview(BinTitle, _binButton, false);
             var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
             card.Children.Add(actions);
             _backToDirectory = AddAction(actions, _owner.L("返回题库目录", "Back to catalog", "一覧に戻る"), CloseReviewAsync);
             FocusAction(_backToDirectory);
             AddAction(actions, _owner.L("刷新", "Refresh", "更新"), () => ReadBinAsync());
-            Line(card, _owner.L("整批恢复到原位置。若上级目录缺失，请先恢复上级。遇到冲突时不会覆盖现有内容。",
-                "Batches return to their original location. Restore missing parents first. Existing items will not be overwritten.",
-                "一括で元の場所に復元します。親がない場合は先に親を復元してください。既存の項目は上書きしません。"));
+            _emptyBinButton = AddAction(actions, EmptyBinTitle, () =>
+            {
+                if (_binView is { Entries.Count: > 0 } current && !_mutating && IsCurrent)
+                    ConfirmEmptyBin(current);
+                return Task.CompletedTask;
+            });
+            _emptyBinButton.Name = "EmptyBinButton";
+            _emptyBinButton.IsEnabled = false;
+            PreventDoubleClick(_emptyBinButton);
+            Line(card, _owner.L("整批恢复到原位置。若上级目录缺失，请先恢复上级。遇到冲突时不会覆盖现有内容。永久删除或清空题库回收站不可恢复，且不影响活动题库、已有存档、错题本、收藏集、统计和外部源文件。",
+                "Batches return to their original location. Restore missing parents first. Existing items will not be overwritten. Permanent deletion or emptying the catalog recycle bin cannot be undone, and leaves active banks, saves, mistakes, favorites, statistics and external files untouched.",
+                "一括で元の場所に復元します。親がない場合は先に親を復元してください。既存の項目は上書きしません。完全削除や問題集ごみ箱を空にする操作は取り消せず、有効な問題集・履歴・間違いノート・お気に入り・統計・外部ファイルには影響しません。"));
             _binStatus = Line(card, "");
             AutomationProperties.SetLiveSetting(_binStatus, AutomationLiveSetting.Polite);
             _batches = new StackPanel();
             card.Children.Add(_batches);
-            await ReadBinAsync();
+            await ReadBinAsync(notice, error);
         }
 
         private void ReportBin(string text, bool error)
@@ -143,6 +168,7 @@ public partial class MainWindow
             if (_editor is null) { ReportBin(Unavailable, true); return; }
             if (_binStatus is not null) ReportBin(_owner.L("正在读取回收站…", "Loading recycle bin…", "ごみ箱を読み込み中…"), false);
             if (_batches is not null) _batches.IsEnabled = false;
+            if (_emptyBinButton is not null) _emptyBinButton.IsEnabled = false;
             var token = _lifetime.Token;
             try
             {
@@ -152,6 +178,7 @@ public partial class MainWindow
                 if (_batches is null) return;
                 _batches.Children.Clear();
                 var view = result.Data!;
+                _binView = view;
                 foreach (var entry in view.Entries)
                 {
                     var row = _owner.NewCard(_batches, inset: true, padding: 12);
@@ -168,15 +195,168 @@ public partial class MainWindow
                     });
                     AutomationProperties.SetName(restore, $"{restore.Content} · {time} · {entry.Scope.Objects.FirstOrDefault()?.Title}");
                     PreventDoubleClick(restore);
+                    var purge = AddAction(actions, PurgeTitle, () =>
+                    {
+                        if (request != _binRequest || _mutating || !IsCurrent) return Task.CompletedTask;
+                        ConfirmPurgeBatch(view, entry);
+                        return Task.CompletedTask;
+                    });
+                    purge.Name = "PurgeBatchButton";
+                    purge.Tag = entry.BatchId;
+                    AutomationProperties.SetName(purge, $"{purge.Content} · {time} · {entry.Scope.Objects.FirstOrDefault()?.Title}");
+                    PreventDoubleClick(purge);
                 }
                 _batches.IsEnabled = true;
-                ReportBin(notice + (view.Entries.Count == 0
-                    ? " " + _owner.L("回收站为空。", "Recycle bin is empty.", "ごみ箱は空です。") : ""), error);
+                if (_emptyBinButton is not null) _emptyBinButton.IsEnabled = view.Entries.Count > 0 && !_mutating;
+                ReportBin((notice + (view.Entries.Count == 0
+                    ? " " + _owner.L("回收站为空。", "Recycle bin is empty.", "ごみ箱は空です。") : "")).Trim(), error);
             }
             catch (OperationCanceledException) when (!IsCurrent) { }
             catch (Exception ex) when (IsCatalogAccessFailure(ex))
             {
                 if (IsCurrent && request == _binRequest) ReportBin(notice + " " + BinError(new("READ_FAILED", "")), true);
+            }
+        }
+
+        private void ConfirmPurgeBatch(TrashView view, TrashEntry entry)
+        {
+            if (!IsCurrent || _mutating || _editor is null) return;
+            _returnToBinOnCancel = true;
+            var card = StartReview(_owner.L("确认永久删除此回收站项？", "Permanently delete this recycle bin item?", "このごみ箱項目を完全に削除しますか？"),
+                _binButton, true);
+            var time = entry.DeletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            Line(card, _owner.L($"删除于 {time} · 批次 {entry.BatchId}",
+                $"Deleted {time} · Batch {entry.BatchId}",
+                $"削除日時 {time} · バッチ {entry.BatchId}")).FontWeight = FontWeights.SemiBold;
+            DescribeScope(card, entry.Scope, true);
+            var warning = Line(card, _owner.L("此操作不可撤销，删除后无法恢复！仅永久移除回收站中的这一批次，不影响活动题库、存档回收站、已有存档、错题本、收藏集、统计数据及外部源文件。",
+                "This cannot be undone and the deleted items cannot be recovered. Only this recycle bin batch is permanently removed; active banks, archive trash, saves, mistakes, favorites, statistics and external source files are untouched.",
+                "この操作は取り消せず、復元できません。ごみ箱内のこの一括データのみを完全削除し、有効な問題集・履歴ごみ箱・練習履歴・間違いノート・お気に入り・統計・外部ファイルには影響しません。"));
+            warning.SetResourceReference(TextBlock.ForegroundProperty, "ErrorBrush");
+            warning.FontWeight = FontWeights.SemiBold;
+            var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            card.Children.Add(actions);
+            var cancel = AddAction(actions, _owner.L("取消", "Cancel", "キャンセル"), CloseReviewAsync);
+            cancel.IsDefault = true;
+            var confirm = AddAction(actions, _owner.L("确认永久删除", "Delete permanently", "完全に削除する"), async () =>
+            {
+                if (!IsCurrent || !_confirming || _mutating || !actions.IsEnabled || _editor is null ||
+                    !_review.IsAncestorOf(actions)) return;
+                var command = new PurgeTrashCommand(new(Guid.NewGuid().ToString("D"), view.Revision), entry.BatchId);
+                await WritePurgeAsync(ct => _editor.PurgeTrashAsync(command, ct), false);
+            });
+            confirm.Name = "ConfirmPurgeButton";
+            PreventDoubleClick(confirm);
+            FocusAction(cancel);
+        }
+
+        private void ConfirmEmptyBin(TrashView view)
+        {
+            if (!IsCurrent || _mutating || _editor is null || view.Entries.Count == 0) return;
+            _returnToBinOnCancel = true;
+            var card = StartReview(_owner.L("确认清空题库回收站？", "Empty the catalog recycle bin?", "問題集のごみ箱を空にしますか？"),
+                _binButton, true);
+            var totalG = view.Entries.Sum(x => x.Scope.GroupCount);
+            var totalB = view.Entries.Sum(x => x.Scope.BankCount);
+            var totalC = view.Entries.Sum(x => x.Scope.ChapterCount);
+            var totalQ = view.Entries.Sum(x => x.Scope.QuestionCount);
+            Line(card, _owner.L($"将永久删除题库回收站全部 {view.Entries.Count} 个批次：组 {totalG} · 题库 {totalB} · 章节 {totalC} · 共 {totalQ} 道题。",
+                $"This will permanently delete all {view.Entries.Count} batches in the catalog recycle bin: Groups {totalG} · Banks {totalB} · Chapters {totalC} · Questions {totalQ}.",
+                $"問題集のごみ箱にある全 {view.Entries.Count} 件（グループ {totalG} · 問題集 {totalB} · 章 {totalC} · 計 {totalQ} 問）を完全に削除します。")).FontWeight = FontWeights.SemiBold;
+            var list = new StackPanel();
+            foreach (var entry in view.Entries)
+            {
+                var itemCard = _owner.NewCard(list, inset: true, padding: 10);
+                var time = entry.DeletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                var first = entry.Scope.Objects.FirstOrDefault();
+                var kind = first is null ? "" : first.Node.Kind == CatalogKind.Group ? _owner.L("组", "Group", "グループ") : ContainerLabel(first.Node.Kind);
+                var headline = first is null ? entry.BatchId : $"【{kind}】{first.Title}" + (entry.Scope.Objects.Count > 1 ? _owner.L($" 等 {entry.Scope.Objects.Count} 项", $" and {entry.Scope.Objects.Count - 1} more", $" ほか {entry.Scope.Objects.Count - 1} 件") : "");
+                Line(itemCard, $"{headline} · {time}").Margin = new Thickness(0, 0, 0, 4);
+                var s = entry.Scope;
+                var summary = Line(itemCard, _owner.L($"组 {s.GroupCount} · 题库 {s.BankCount} · 章节 {s.ChapterCount} · 题目 {s.QuestionCount}",
+                    $"Groups {s.GroupCount} · Banks {s.BankCount} · Chapters {s.ChapterCount} · Questions {s.QuestionCount}",
+                    $"グループ {s.GroupCount} · 問題集 {s.BankCount} · 章 {s.ChapterCount} · 問題 {s.QuestionCount}"));
+                summary.Margin = new Thickness(0);
+                summary.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            }
+            card.Children.Add(new ScrollViewer
+            {
+                Content = list,
+                MaxHeight = 220,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            });
+            var warning = Line(card, _owner.L("此操作不可撤销，清空后题库回收站内所有项目均无法恢复！仅清空题库回收站，不影响活动题库、存档回收站、已有存档、错题本、收藏集、统计数据及外部源文件。",
+                "This cannot be undone and nothing in the catalog recycle bin can be recovered. Only the catalog recycle bin is emptied; active banks, archive trash, saves, mistakes, favorites, statistics and external source files are untouched.",
+                "この操作は取り消せず、復元できません。問題集のごみ箱のみを空にし、有効な問題集・履歴ごみ箱・練習履歴・間違いノート・お気に入り・統計・外部ファイルには影響しません。"));
+            warning.SetResourceReference(TextBlock.ForegroundProperty, "ErrorBrush");
+            warning.FontWeight = FontWeights.SemiBold;
+            var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            card.Children.Add(actions);
+            var cancel = AddAction(actions, _owner.L("取消", "Cancel", "キャンセル"), CloseReviewAsync);
+            cancel.IsDefault = true;
+            var expectedIds = view.Entries.Select(x => x.BatchId).ToArray();
+            var confirm = AddAction(actions, _owner.L("确认清空回收站", "Empty recycle bin", "ごみ箱を空にする"), async () =>
+            {
+                if (!IsCurrent || !_confirming || _mutating || !actions.IsEnabled || _editor is null ||
+                    !_review.IsAncestorOf(actions)) return;
+                var command = new EmptyTrashCommand(new(Guid.NewGuid().ToString("D"), view.Revision), expectedIds);
+                await WritePurgeAsync(ct => _editor.EmptyTrashAsync(command, ct), true);
+            });
+            confirm.Name = "ConfirmEmptyButton";
+            PreventDoubleClick(confirm);
+            FocusAction(cancel);
+        }
+
+        private async Task WritePurgeAsync(Func<CancellationToken, Task<Result<TrashPurgeResult>>> write, bool emptied)
+        {
+            if (_mutating || !IsCurrent || _owner._closeAttemptRunning) return;
+            _mutating = true;
+            _review.IsEnabled = false;
+            SetControls();
+            await _owner._practiceTransitionGate.WaitAsync();
+            try
+            {
+                if (!IsCurrent || _owner._closeAttemptRunning) return;
+                var token = _lifetime.Token;
+                Result<TrashPurgeResult> result;
+                try { result = await Task.Run(() => write(token), token); }
+                catch (Exception ex) when (IsCatalogAccessFailure(ex))
+                {
+                    result = Result<TrashPurgeResult>.Fail("SAVE_FAILED", "");
+                }
+                if (!IsCurrent) return;
+                var data = result.Data;
+                var notice = !result.IsSuccess ? BinError(result.Error!) : emptied
+                    ? _owner.L($"已清空回收站，永久删除 {data!.BatchCount} 个批次（共 {data.QuestionCount} 道题）。",
+                        $"Recycle bin emptied · permanently deleted {data!.BatchCount} batches ({data.QuestionCount} questions).",
+                        $"ごみ箱を空にしました（{data!.BatchCount} 件・{data.QuestionCount} 問を完全削除）。")
+                    : _owner.L($"已永久删除回收站项（组 {data!.GroupCount} · 题库 {data.BankCount} · 章节 {data.ChapterCount} · 共 {data.QuestionCount} 道题）。",
+                        $"Permanently deleted recycle bin item (Groups {data!.GroupCount} · Banks {data.BankCount} · Chapters {data.ChapterCount} · Questions {data.QuestionCount}).",
+                        $"ごみ箱項目を完全削除しました（グループ {data!.GroupCount} · 問題集 {data.BankCount} · 章 {data.ChapterCount} · {data.QuestionCount} 問）。");
+                var failed = !result.IsSuccess;
+                if (result.IsSuccess || NeedsRefresh(result.Error!))
+                {
+                    await RefreshAsync(_selected?.Node, notice);
+                    if (!IsCurrent) return;
+                    _status.Visibility = Visibility.Collapsed;
+                }
+                _mutating = false;
+                _review.IsEnabled = true;
+                await OpenBinAsync(notice, failed);
+            }
+            catch (OperationCanceledException) when (!IsCurrent) { }
+            finally
+            {
+                _mutating = false;
+                _owner._practiceTransitionGate.Release();
+                if (IsCurrent)
+                {
+                    _review.IsEnabled = true;
+                    SetControls();
+                    if (_backToDirectory is not null) FocusAction(_backToDirectory);
+                    else if (_review.Visibility == Visibility.Collapsed) FocusAction(_binButton);
+                }
             }
         }
 
@@ -348,6 +528,9 @@ public partial class MainWindow
             "NOT_FOUND" => _owner.L("对象或批次已不存在，请核对最新列表。", "Item or batch no longer exists. Check the updated list.", "項目または一括データがありません。最新の一覧を確認してください。"),
             "OPERATION_CONFLICT" => _owner.L("操作编号冲突，已停止操作。请核对列表。", "Operation ID conflict. Stopped. Check the list.", "操作 ID が競合したため中止しました。一覧を確認してください。"),
             "TRASH_PARENT_MISSING" => _owner.L("原上级目录缺失，请先恢复上级再试。", "Original parent missing. Restore it first.", "元の親がありません。先に親を復元してください。"),
+            "TRASH_DEPENDENT_EXISTS" => _owner.L("回收站中仍有依赖此项的下级批次，请先永久删除对应下级批次，或使用「清空回收站」。",
+                "Other batches in the recycle bin still depend on this item. Permanently delete those dependent batches first, or empty the recycle bin.",
+                "ごみ箱内にこの項目へ依存する下位バッチが残っています。先に下位バッチを完全削除するか、ごみ箱を空にしてください。"),
             "TRASH_CONFLICT" when error.Field == "title" => _owner.L("组名已占用。请先为现有组改名。本批保留，未覆盖。", "Group name taken. Rename the active group first. Batch kept. Nothing overwritten.", "グループ名は使用中です。既存のグループ名を変更してください。上書きせず一括データを保持しました。"),
             "TRASH_CONFLICT" => _owner.L("标识、归属、资源或题量限制冲突。整批保留，未覆盖，请解决后重试。", "ID, parent, asset or size conflict. Batch kept. Nothing overwritten. Resolve and retry.", "ID・所属・素材・問題数の競合を解決して再試行してください。上書きせず一括データを保持しました。"),
             "IMPORT_CONFLICT" => _owner.L("标识已占用，请先恢复原项目或另存为新题库。", "ID in use. Restore the original or import as a copy.", "ID は使用中です。復元するか別の問題集として保存してください。"),

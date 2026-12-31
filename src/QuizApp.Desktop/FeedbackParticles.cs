@@ -81,12 +81,11 @@ public partial class MainWindow
         if (e.PropertyName is not (nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast))) return;
         void ApplyAnimationPreference()
         {
-            if (!SystemAllowsMotion)
+            if (!SystemParameters.ClientAreaAnimation || SystemParameters.HighContrast)
             {
                 DismissStartupCheck();
                 ClearParticleFeedback();
             }
-            RefreshShellMotionPreference(SystemAllowsMotion);
             RefreshBackgroundMotion();
         }
         if (Dispatcher.CheckAccess()) ApplyAnimationPreference();

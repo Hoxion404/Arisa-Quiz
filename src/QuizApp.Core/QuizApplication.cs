@@ -118,13 +118,20 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
  }
  sealed record SessionMeta(string Id,string Title,string BankId,string CreatedUtc,string Date,string State,long Version,int CurrentIndex,int Seed,int? FrozenItemCount=null,string? CreateOperationId=null,string? CreateRequestHash=null)
  {
+  public string Category { get; init; } = "";
+  public DateTimeOffset? TrashedUtc { get; init; }
   public int? CorrectStreak { get; init; }
   public int? BestCorrectStreak { get; init; }
   public DateTimeOffset? ExamDeadlineUtc { get; init; }
   public DateTimeOffset? ExamSubmittedUtc { get; init; }
   public string? BankTitle { get; init; }
  }
- sealed record SessionItem(QuestionDto Question,string ChapterPath,AnswerState State,AnswerInput? Draft,FeedbackView? Feedback,IReadOnlyList<AssetDto> Assets,DateTimeOffset? ActivityUtc=null);
+ sealed record SessionItem(QuestionDto Question,string ChapterPath,AnswerState State,AnswerInput? Draft,FeedbackView? Feedback,IReadOnlyList<AssetDto> Assets,DateTimeOffset? ActivityUtc=null)
+ {
+  public WrongKey[]? WrongOrigins { get; init; }
+  public bool FromWrongBook { get; init; }
+  public BankDto? SourceBank { get; init; }
+ }
  SqliteConnection OpenSession(string path){var c=new SqliteConnection(ConnectionString(path,SqliteOpenMode.ReadWrite,shared:true));try{c.Open();using var q=c.CreateCommand();q.CommandText="PRAGMA foreign_keys=ON;PRAGMA journal_mode=DELETE;PRAGMA synchronous=FULL";q.ExecuteNonQuery();return c;}catch{c.Dispose();throw;}}
   static bool TryGetCanonicalArchiveId(string path,out string id)
   {
@@ -156,7 +163,7 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
  }
  static bool ValidAsset(AssetDto a){try{var bytes=Convert.FromBase64String(a.DataBase64);return bytes.Length<=10*1024*1024&&Convert.ToHexStringLower(SHA256.HashData(bytes))==a.Id&&Magic(bytes,a.MimeType);}catch{return false;}}
  static SessionView View(SessionMeta m,List<SessionItem> xs,string path)=>new(m.Id,m.Title,Enum.Parse<SessionState>(m.State),m.Version,m.CurrentIndex,xs.Count,xs.Count(x=>x.State==AnswerState.Graded),xs.Count(x=>x.State==AnswerState.Graded&&x.Feedback?.IsCorrect==true),xs.Count(x=>x.State==AnswerState.Graded&&x.Feedback?.IsCorrect==false),xs.Count(x=>x.State==AnswerState.Skipped),xs.Count(x=>x.State==AnswerState.PendingSelfReview),m.CreatedUtc,path)
- {CorrectStreak=m.CorrectStreak??0,BestCorrectStreak=m.BestCorrectStreak??0,
+ {IsWrongPractice=m.ExamDeadlineUtc==null && xs.Count>0 && xs.All(x=>x.FromWrongBook),Category=m.Category??"",TrashedUtc=m.TrashedUtc,CorrectStreak=m.CorrectStreak??0,BestCorrectStreak=m.BestCorrectStreak??0,
   ExamDeadlineUtc=m.ExamDeadlineUtc,ExamSubmittedUtc=m.ExamSubmittedUtc,BankId=m.BankId,BankTitle=m.BankTitle};
  static PracticeItemView Item(SessionItem i,int ix)=>new(ix,new(i.Question.Id,i.Question.RevisionId,i.Question.Type,i.Question.Stem,i.Question.Options,i.Question.StemMedia??[],Blanks(i.Question.Stem),i.Assets),i.Draft,i.Feedback){State=i.State};
 
@@ -167,6 +174,7 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
  void PersistStage(ImportPreview p){var f=Path.Combine(stages,p.StageId+".json");var tmp=f+".tmp";File.WriteAllText(tmp,S(p),new UTF8Encoding(false));File.Move(tmp,f,true);}
  static void TryDelete(string path){try{if(File.Exists(path))File.Delete(path);}catch{/* A committed result remains successful; cleanup can be retried later. */}}
  public Task<Result<bool>> CancelAsync(string stageId,CancellationToken cancellationToken=default){lock(gate){var f=Path.Combine(stages,stageId+".json");try{if(File.Exists(f))File.Delete(f);staged.Remove(stageId);return Task.FromResult(Result<bool>.Ok(true));}catch(IOException e){return Task.FromResult(E<bool>("SAVE_FAILED","预览取消后清理失败："+e.Message,stageId));}}}
+ public Task<Result<ImportConflictInfo>> InspectConflictAsync(string stageId,int revision,CancellationToken cancellationToken=default)=>InspectNativeImportConflictAsync(stageId,revision,cancellationToken);
   public Task<Result<ImportReceipt>> CommitAsync(string stageId,int revision,ImportCommitAction action,CancellationToken cancellationToken=default)=>CommitNativeImportAsync(stageId,revision,action,cancellationToken);
  static IReadOnlyDictionary<string,int> Counts(IEnumerable<QuestionDto> qs)=>qs.GroupBy(x=>x.Type.ToString()).ToDictionary(x=>x.Key,x=>x.Count());
  static BankDocument Clone(BankDocument d){var bankId=Guid.NewGuid().ToString("D");var chapterIds=d.Chapters.ToDictionary(x=>x.Id,_=>Guid.NewGuid().ToString("D"),StringComparer.Ordinal);var questionIds=d.Questions.ToDictionary(x=>x.Id,_=>Guid.NewGuid().ToString("D"),StringComparer.Ordinal);return d with{Bank=d.Bank with{Id=bankId},Chapters=d.Chapters.Select(x=>x with{Id=chapterIds[x.Id],ParentId=x.ParentId is null?null:chapterIds[x.ParentId]}).ToArray(),Questions=d.Questions.Select(x=>x with{Id=questionIds[x.Id],RevisionId=Guid.NewGuid().ToString("D"),ChapterId=x.ChapterId is null?null:chapterIds[x.ChapterId]}).ToArray()};}
@@ -222,14 +230,24 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
     chosen=chosen.GroupBy(q=>q.Type).OrderBy(group=>group.Key).SelectMany(group=>group.Take(exam.QuestionCounts.GetValueOrDefault(group.Key))).ToList();
    }
    if(chosen.Count==0)return E<SessionView>("EMPTY_SELECTION","所选范围没有题目");
-    var started=DateTimeOffset.UtcNow;
-    var date=started.ToLocalTime().ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);var dir=Path.Combine(sessions,date);Directory.CreateDirectory(dir);var n=NextSequence(dir);var id=Guid.NewGuid().ToString("D");var file=Path.Combine(dir,$"{n:0000}_{id}.quizsession");var tmp=file+".tmp";var meta=new SessionMeta(id,$"{date} 第 {n} 次",d.Bank.Id,started.UtcDateTime.ToString("O"),date,"InProgress",0,0,seed,chosen.Count,request.OperationId,hash){BankTitle=d.Bank.Title,ExamDeadlineUtc=request.Exam is { } examConfig?started.AddMinutes(examConfig.Minutes):null};var items=chosen.Select(q=>{var question=q with{Options=q.Options??[]};return new SessionItem(question,question.ChapterId is null?"":string.Join(" / ",ChapterPath(d,question.ChapterId)),AnswerState.Unanswered,null,null,d.Assets.Where(a=>(question.StemMedia??[]).Concat(question.ExplanationMedia??[]).Concat(question.Options.SelectMany(x=>x.Media??[])).Any(m=>m.AssetId==a.Id)).ToArray());}).ToList();
-   try{using(var c=new SqliteConnection(ConnectionString(tmp,SqliteOpenMode.ReadWriteCreate))){c.Open();using(var config=c.CreateCommand()){config.CommandText="PRAGMA journal_mode=DELETE;PRAGMA synchronous=FULL";config.ExecuteNonQuery();}using var tx=c.BeginTransaction();using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="CREATE TABLE meta(id INTEGER PRIMARY KEY,body TEXT NOT NULL);CREATE TABLE items(idx INTEGER PRIMARY KEY,body TEXT NOT NULL);CREATE TABLE ops(id TEXT PRIMARY KEY,request TEXT NOT NULL,result TEXT NOT NULL);";q.ExecuteNonQuery();q.CommandText="INSERT INTO meta(id,body) VALUES(1,$b)";q.Parameters.AddWithValue("$b",S(meta));q.ExecuteNonQuery();for(var i=0;i<items.Count;i++){q.CommandText="INSERT INTO items(idx,body) VALUES($i,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$i",i);q.Parameters.AddWithValue("$b",S(items[i]));q.ExecuteNonQuery();}tx.Commit();}File.Move(tmp,file);return Result<SessionView>.Ok(View(meta,items,file));}catch{try{if(File.Exists(tmp))File.Delete(tmp);}catch{}throw;}
+    var items=chosen.Select(q=>{var question=q with{Options=q.Options??[]};return new SessionItem(question,question.ChapterId is null?"":string.Join(" / ",ChapterPath(d,question.ChapterId)),AnswerState.Unanswered,null,null,d.Assets.Where(a=>(question.StemMedia??[]).Concat(question.ExplanationMedia??[]).Concat(question.Options.SelectMany(x=>x.Media??[])).Any(m=>m.AssetId==a.Id)).ToArray());}).ToList();
+    return SaveRound(d.Bank.Id,d.Bank.Title,seed,items,request.OperationId,hash,request.Exam?.Minutes);
   }catch(InvalidDataException e){return E<SessionView>("DATA_CORRUPT",e.Message);}catch(SqliteException e){return E<SessionView>("SAVE_FAILED","存档写入失败："+e.Message);}catch(IOException e){return E<SessionView>("SAVE_FAILED","练习存档无法提交："+e.Message);}catch(UnauthorizedAccessException e){return E<SessionView>("SAVE_FAILED","练习存档无法提交："+e.Message);}catch(OperationCanceledException){throw;}}
  },cancellationToken);
+ Result<SessionView> SaveRound(string bankId,string title,int seed,List<SessionItem> items,string operationId,string hash,int? minutes)
+ {
+    var started=DateTimeOffset.UtcNow;
+    var date=started.ToLocalTime().ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);var dir=Path.Combine(sessions,date);Directory.CreateDirectory(dir);var n=NextSequence(dir);var id=Guid.NewGuid().ToString("D");var file=Path.Combine(dir,$"{n:0000}_{id}.quizsession");var tmp=file+".tmp";var meta=new SessionMeta(id,$"{date} 第 {n} 次",bankId,started.UtcDateTime.ToString("O"),date,"InProgress",0,0,seed,items.Count,operationId,hash){BankTitle=title,ExamDeadlineUtc=minutes is int duration?started.AddMinutes(duration):null};
+   try{using(var c=new SqliteConnection(ConnectionString(tmp,SqliteOpenMode.ReadWriteCreate))){c.Open();using(var config=c.CreateCommand()){config.CommandText="PRAGMA journal_mode=DELETE;PRAGMA synchronous=FULL";config.ExecuteNonQuery();}using var tx=c.BeginTransaction();using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="CREATE TABLE meta(id INTEGER PRIMARY KEY,body TEXT NOT NULL);CREATE TABLE items(idx INTEGER PRIMARY KEY,body TEXT NOT NULL);CREATE TABLE ops(id TEXT PRIMARY KEY,request TEXT NOT NULL,result TEXT NOT NULL);";q.ExecuteNonQuery();q.CommandText="INSERT INTO meta(id,body) VALUES(1,$b)";q.Parameters.AddWithValue("$b",S(meta));q.ExecuteNonQuery();for(var i=0;i<items.Count;i++){q.CommandText="INSERT INTO items(idx,body) VALUES($i,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$i",i);q.Parameters.AddWithValue("$b",S(items[i]));q.ExecuteNonQuery();}tx.Commit();}File.Move(tmp,file);return Result<SessionView>.Ok(View(meta,items,file));}catch{try{if(File.Exists(tmp))File.Delete(tmp);}catch{}throw;}
+ }
  static List<QuestionDto> OrderQuestions(BankDocument d,List<QuestionDto> qs){var output=new List<QuestionDto>();void Visit(string? parent){foreach(var q in qs.Where(x=>x.ChapterId==parent).OrderBy(x=>x.Order).ThenBy(x=>x.Id,StringComparer.Ordinal))output.Add(q);foreach(var ch in d.Chapters.Where(x=>x.ParentId==parent).OrderBy(x=>x.Order).ThenBy(x=>x.Id,StringComparer.Ordinal))Visit(ch.Id);}Visit(null);foreach(var q in qs)if(!output.Contains(q))output.Add(q);return output;}
  static IEnumerable<string> ChapterPath(BankDocument d,string id){var chain=new List<string>();var cur=d.Chapters.FirstOrDefault(x=>x.Id==id);while(cur!=null){chain.Insert(0,cur.Title);cur=cur.ParentId is null?null:d.Chapters.FirstOrDefault(x=>x.Id==cur.ParentId);}return chain;}
-  public Task<Result<Page<SessionView>>> ListAsync(PageRequest page,CancellationToken cancellationToken=default){
+  public async Task<Result<Page<SessionView>>> ListAsync(PageRequest page,CancellationToken cancellationToken=default){
+   var result=await ArchivesAsync(cancellationToken);
+   if(!result.IsSuccess)return new(null,result.Error);
+   return Result<Page<SessionView>>.Ok(PageOf(ArchiveQuery.Filter(result.Data!,false,null,ArchiveOrder.Newest,s=>s.Title).ToArray(),page));
+  }
+  public Task<Result<IReadOnlyList<SessionView>>> ArchivesAsync(CancellationToken cancellationToken=default){
    try{
     var a=new List<SessionView>();
     foreach(var f in Directory.EnumerateFiles(sessions,"*.quizsession",SearchOption.AllDirectories)){
@@ -237,13 +255,13 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
      try{var(m,xs)=LoadFromPath(f);a.Add(View(m,xs,f));}
      catch{a.Add(new(Path.GetFileNameWithoutExtension(f),Path.GetFileName(f),SessionState.Corrupt,0,0,0,0,0,0,0,0,"",f));}
     }
-    return Task.FromResult(Result<Page<SessionView>>.Ok(PageOf(a.OrderByDescending(x=>x.CreatedUtc).ToArray(),page)));
+    return Task.FromResult(Result<IReadOnlyList<SessionView>>.Ok(a));
    }catch(OperationCanceledException){throw;}
-    catch(IOException e){return Task.FromResult(E<Page<SessionView>>("READ_FAILED","存档列表读取失败："+e.Message,sessions));}
-    catch(UnauthorizedAccessException e){return Task.FromResult(E<Page<SessionView>>("READ_FAILED","存档列表读取失败："+e.Message,sessions));}
+    catch(IOException e){return Task.FromResult(E<IReadOnlyList<SessionView>>("READ_FAILED","存档列表读取失败："+e.Message,sessions));}
+    catch(UnauthorizedAccessException e){return Task.FromResult(E<IReadOnlyList<SessionView>>("READ_FAILED","存档列表读取失败："+e.Message,sessions));}
   }
- public Task<Result<SessionOpenView>> OpenAsync(string sessionId,CancellationToken cancellationToken=default){try{var path=FindSession(sessionId);var(m,xs)=LoadFromPath(path);if(!Path.IsPathRooted(sessionId)&&!string.Equals(m.Id,sessionId,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("存档元数据 ID 与请求的会话 ID 不匹配");return Task.FromResult(Result<SessionOpenView>.Ok(new(View(m,xs,path),xs.Count==0?null:Item(xs[Math.Clamp(m.CurrentIndex,0,xs.Count-1)],Math.Clamp(m.CurrentIndex,0,xs.Count-1)))));}catch{return Task.FromResult(E<SessionOpenView>("DATA_CORRUPT","存档无法读取",sessionId));}}
- public Task<Result<PracticeItemView>> GetItemAsync(string sessionId,int itemIndex,CancellationToken cancellationToken=default){try{var(_,xs)=Load(sessionId);return itemIndex<0||itemIndex>=xs.Count?Task.FromResult(E<PracticeItemView>("NOT_FOUND","题目索引无效")):Task.FromResult(Result<PracticeItemView>.Ok(Item(xs[itemIndex],itemIndex)));}catch{return Task.FromResult(E<PracticeItemView>("DATA_CORRUPT","存档无法读取",sessionId));}}
+ public Task<Result<SessionOpenView>> OpenAsync(string sessionId,CancellationToken cancellationToken=default){try{var path=FindSession(sessionId);var(m,xs)=LoadFromPath(path);if(m.TrashedUtc!=null)return Task.FromResult(E<SessionOpenView>("NOT_FOUND","请先从存档回收站恢复"));if(!Path.IsPathRooted(sessionId)&&!string.Equals(m.Id,sessionId,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("存档元数据 ID 与请求的会话 ID 不匹配");return Task.FromResult(Result<SessionOpenView>.Ok(new(View(m,xs,path),xs.Count==0?null:Item(xs[Math.Clamp(m.CurrentIndex,0,xs.Count-1)],Math.Clamp(m.CurrentIndex,0,xs.Count-1)))));}catch{return Task.FromResult(E<SessionOpenView>("DATA_CORRUPT","存档无法读取",sessionId));}}
+ public Task<Result<PracticeItemView>> GetItemAsync(string sessionId,int itemIndex,CancellationToken cancellationToken=default){try{var(m,xs)=Load(sessionId);if(m.TrashedUtc!=null)return Task.FromResult(E<PracticeItemView>("NOT_FOUND","请先从存档回收站恢复"));return itemIndex<0||itemIndex>=xs.Count?Task.FromResult(E<PracticeItemView>("NOT_FOUND","题目索引无效")):Task.FromResult(Result<PracticeItemView>.Ok(Item(xs[itemIndex],itemIndex)));}catch{return Task.FromResult(E<PracticeItemView>("DATA_CORRUPT","存档无法读取",sessionId));}}
  static string Normalize(string? s){var n=(s??"").Normalize(NormalizationForm.FormC).Trim();return System.Text.RegularExpressions.Regex.Replace(n,@"\s+"," ").ToUpperInvariant();}
  static bool SetEqual(IEnumerable<string>? a,IEnumerable<string>? b)=>new HashSet<string>(a??[],StringComparer.Ordinal).SetEquals(b??[]);
  static FeedbackView Grade(QuestionDto q,AnswerInput? input){var a=q.Answer!;bool correct=false;if(q.Type is QuestionType.Single or QuestionType.Multiple or QuestionType.Indefinite)correct=input?.OptionIds is {Count:>0}&&SetEqual(input.OptionIds,a.OptionIds);else if(q.Type==QuestionType.Fill){var vals=input?.Blanks??new Dictionary<string,string>();correct=a.Blanks!.All(x=>vals.TryGetValue(x.Id,out var v)&&x.Accepted.Any(y=>Normalize(y)==Normalize(v)));}return new(AnswerState.Graded,correct,a,q.Explanation,q.ExplanationMedia??[],[]);}
@@ -256,6 +274,7 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
    try{
     using var c=OpenSession(path);using var tx=c.BeginTransaction();
       var(meta,items)=ReadSession(c,tx);ValidateArchivePathIdentity(path,meta.Id);
+     if(meta.TrashedUtc!=null)return E<PracticeUpdateView>("NOT_FOUND","请先从存档回收站恢复");
      if(!Path.IsPathRooted(command.SessionId)&&!string.Equals(meta.Id,command.SessionId,StringComparison.OrdinalIgnoreCase))return E<PracticeUpdateView>("DATA_CORRUPT","存档元数据 ID 与请求的会话 ID 不匹配",command.SessionId);
     using var q=c.CreateCommand();q.Transaction=tx;
     q.CommandText="SELECT request,result FROM ops WHERE id=$id";q.Parameters.AddWithValue("$id",command.OperationId);
@@ -335,9 +354,19 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
     var(m,xs)=Load(sessionId);var wrong=xs.Select((item,index)=>(item,index)).Where(x=>x.item.State==AnswerState.Graded&&x.item.Feedback?.IsCorrect==false&&(questionIds is null||questionIds.Contains(x.item.Question.Id))).ToArray();
     if(questionIds!=null&&questionIds.Any(id=>wrong.All(x=>x.item.Question.Id!=id)))return Task.FromResult(E<WrongAddResult>("VALIDATION_FAILED","所选题目不属于本轮错题"));
     using var c=OpenCatalog();using var tx=c.BeginTransaction();using var q=c.CreateCommand();q.Transaction=tx;var added=0;var distinctAdded=0;
+    var hasRemoved = HasRemoved(c,tx);
     foreach(var (item,index) in wrong){
-     q.CommandText="INSERT OR IGNORE INTO wrong_entries(question_id,body) VALUES($q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(item.Question));distinctAdded+=q.ExecuteNonQuery();
-     q.CommandText="INSERT OR IGNORE INTO wrong_details(session_id,question_id,body) VALUES($s,$q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$s",m.Id);q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(new WrongDetailDto(m.Id,item.Question.Id,item.Question.RevisionId,DateTime.UtcNow,item.Question,item.Feedback?.IsCorrect,item.Draft,m.Title,index){Assets=item.Assets.ToArray()}));added+=q.ExecuteNonQuery();
+     bool returning=false;
+     if(hasRemoved)
+     {
+      q.CommandText="SELECT 1 FROM wrong_details d WHERE question_id=$q AND "+VisibleWrong+" LIMIT 1";
+      q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);
+      returning=q.ExecuteScalar()==null;
+     }
+     q.CommandText="INSERT OR IGNORE INTO wrong_entries(question_id,body) VALUES($q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(item.Question));var inserted=q.ExecuteNonQuery();
+     q.CommandText="INSERT OR IGNORE INTO wrong_details(session_id,question_id,body) VALUES($s,$q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$s",m.Id);q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(new WrongDetailDto(m.Id,item.Question.Id,item.Question.RevisionId,DateTime.UtcNow,item.Question,item.Feedback?.IsCorrect,item.Draft,m.Title,index){Assets=item.Assets.ToArray(),SourceBank=item.FromWrongBook ? item.SourceBank : new BankDto(m.BankId,m.BankTitle??"")}));
+     var detailAdded=q.ExecuteNonQuery();added+=detailAdded;
+     if(detailAdded==1 && (inserted==1 || returning))distinctAdded++;
     }
     tx.Commit();return Task.FromResult(Result<WrongAddResult>.Ok(new(distinctAdded,added)));
    }catch(FileNotFoundException){return Task.FromResult(E<WrongAddResult>("NOT_FOUND","存档不存在",sessionId));}

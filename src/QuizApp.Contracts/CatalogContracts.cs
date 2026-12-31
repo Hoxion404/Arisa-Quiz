@@ -39,7 +39,10 @@ public sealed record DeleteCatalogCommand(CatalogWrite Write, DeleteSelection Se
 public sealed record TrashEntry(string BatchId, DateTimeOffset DeletedUtc, TrashScope Scope);
 public sealed record TrashView(long Revision, IReadOnlyList<TrashEntry> Entries);
 public sealed record RestoreCatalogCommand(CatalogWrite Write, string BatchId);
+public sealed record PurgeTrashCommand(CatalogWrite Write, string BatchId);
+public sealed record EmptyTrashCommand(CatalogWrite Write, IReadOnlyList<string> ExpectedBatchIds);
 public sealed record TrashWriteResult(long Revision, string BatchId, int QuestionCount);
+public sealed record TrashPurgeResult(long Revision, int BatchCount, int GroupCount, int BankCount, int ChapterCount, int QuestionCount);
 
 public interface ICatalogEditor
 {
@@ -53,6 +56,8 @@ public interface ICatalogEditor
     Task<Result<TrashWriteResult>> DeleteAsync(DeleteCatalogCommand command, CancellationToken ct = default);
     Task<Result<TrashView>> ListTrashAsync(CancellationToken ct = default);
     Task<Result<TrashWriteResult>> RestoreAsync(RestoreCatalogCommand command, CancellationToken ct = default);
+    Task<Result<TrashPurgeResult>> PurgeTrashAsync(PurgeTrashCommand command, CancellationToken ct = default);
+    Task<Result<TrashPurgeResult>> EmptyTrashAsync(EmptyTrashCommand command, CancellationToken ct = default);
 }
 
 public sealed record FirstReleaseServices(ICatalogEditor Catalog);

@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     private AppSettings _settings = new();
     private bool _settingsAvailable;
     private bool _restoringFeedbackSetting;
-    private enum FeedbackSetting { Particles, CorrectSound, BackgroundGlow, Milestone, ImportDragMotion, ThemeTransition }
+    private enum FeedbackSetting { Particles, CorrectSound, BackgroundGlow, Milestone }
     private bool _night => _settings.Theme == "Dark";
     private string _page = "开始刷题";
     private QuizServices _services = null!;
@@ -69,16 +69,12 @@ public partial class MainWindow : Window
         StateChanged += async (_, _) => { RefreshStudyClock(); await SaveStudyTimeAsync(); };
         StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) ClearParticleFeedback(); };
         StateChanged += (_, _) => RefreshBackgroundMotion();
-        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) ClearShellMotion(); };
-        ShellLayout.SizeChanged += (_, _) => ClearThemeTransition();
-        DpiChanged += (_, _) => ClearThemeTransition();
         SystemParameters.StaticPropertyChanged += SystemAnimationChanged;
         Closed += (_, _) =>
         {
             SystemParameters.StaticPropertyChanged -= SystemAnimationChanged;
             DismissStartupCheck();
             ClearParticleFeedback();
-            ClearShellMotion();
             StopBackgroundMotion();
             _correctSound?.Dispose();
             _pomodoroTimer?.Stop();
@@ -118,7 +114,6 @@ public partial class MainWindow : Window
         _closeAttemptRunning = true;
         RefreshStudyClock();
         ClearParticleFeedback();
-        ClearShellMotion();
         IsEnabled = false;
         var transitionAcquired = false;
         try
@@ -203,9 +198,9 @@ public partial class MainWindow : Window
             var result = await SaveSettingsAsync(_settings with { Theme = _night ? "Light" : "Dark" });
             if (!result.IsSuccess) { ShowError(result.Error!); return; }
             _settings = result.Data!;
+            ApplyTheme();
         }
         finally { _practiceTransitionGate.Release(); }
-        RevealSavedTheme();
     }
 
     private async Task SaveFeedbackSettingAsync(CheckBox toggle, FeedbackSetting setting)
@@ -213,8 +208,6 @@ public partial class MainWindow : Window
         if (_restoringFeedbackSetting) return;
         var enabled = toggle.IsChecked == true;
         if (!enabled && setting is FeedbackSetting.Particles or FeedbackSetting.Milestone) ClearParticleFeedback();
-        if (!enabled && setting == FeedbackSetting.ImportDragMotion) ClearImportMotion();
-        if (!enabled && setting == FeedbackSetting.ThemeTransition) ClearThemeTransition();
         await _practiceTransitionGate.WaitAsync();
         try
         {
@@ -224,8 +217,6 @@ public partial class MainWindow : Window
                 FeedbackSetting.CorrectSound => _settings with { CorrectSoundEnabled = enabled },
                 FeedbackSetting.BackgroundGlow => _settings with { BackgroundGlow = enabled },
                 FeedbackSetting.Milestone => _settings with { MilestoneFeedbackEnabled = enabled },
-                FeedbackSetting.ImportDragMotion => _settings with { ImportDragMotionEnabled = enabled },
-                FeedbackSetting.ThemeTransition => _settings with { ThemeTransitionEnabled = enabled },
                 _ => _settings with { ParticleFeedbackEnabled = enabled }
             };
             var result = await SaveSettingsAsync(updated);
@@ -239,8 +230,6 @@ public partial class MainWindow : Window
                         FeedbackSetting.CorrectSound => _settings.CorrectSoundEnabled,
                         FeedbackSetting.BackgroundGlow => _settings.BackgroundGlow,
                         FeedbackSetting.Milestone => _settings.MilestoneFeedbackEnabled,
-                        FeedbackSetting.ImportDragMotion => _settings.ImportDragMotionEnabled,
-                        FeedbackSetting.ThemeTransition => _settings.ThemeTransitionEnabled,
                         _ => _settings.ParticleFeedbackEnabled
                     };
                     _restoringFeedbackSetting = false;
@@ -249,8 +238,6 @@ public partial class MainWindow : Window
                 return;
             }
             _settings = result.Data!;
-            if (!enabled && setting == FeedbackSetting.ImportDragMotion) ClearImportMotion();
-            if (!enabled && setting == FeedbackSetting.ThemeTransition) ClearThemeTransition();
             if (setting == FeedbackSetting.BackgroundGlow) UpdatePageDecoration();
         }
         finally { _practiceTransitionGate.Release(); }

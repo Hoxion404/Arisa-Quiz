@@ -1,0 +1,19 @@
+Arisa Quiz · RC26 · Windows x64 源码构建说明
+
+使用 Windows x64、.NET SDK 10.0.404（见 global.json）与 PowerShell。在源码 ZIP 的全新解压目录执行。下文的 dotnet 可替换为本机安装的 dotnet.exe 路径。请只在解压副本执行，测试与发布分别使用对应的锁文件，仅在上一条命令成功后继续。
+
+一、合成数据核心测试（86 项）
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = "false"
+    Copy-Item -LiteralPath .\build\tests\QuizApp.Core.packages.lock.json -Destination .\src\QuizApp.Core\packages.lock.json -Force
+    dotnet restore .\tests\QuizApp.Core.Tests\QuizApp.Core.Tests.csproj --locked-mode -p:NuGetAudit=false
+    dotnet test .\tests\QuizApp.Core.Tests\QuizApp.Core.Tests.csproj -c Release --no-restore
+
+所有迁移与兼容测试均使用仓库内合成 JSON 样本（fixtures\五种题型合成样本.quizbank.json 及 tests\fixtures\synthetic）动态生成临时 SQLite 数据库，不依赖本机用户数据或外部未提交文件。
+
+二、Windows x64 自包含构建与发布
+    Copy-Item -LiteralPath .\build\win-x64\QuizApp.Core.packages.lock.json -Destination .\src\QuizApp.Core\packages.lock.json -Force
+    dotnet restore .\src\QuizApp.Desktop\QuizApp.Desktop.csproj -r win-x64 -p:SelfContained=true --locked-mode -p:NuGetAudit=false
+    dotnet publish .\src\QuizApp.Desktop\QuizApp.Desktop.csproj -c Release -r win-x64 --self-contained true --no-restore -p:DebugType=None -p:DebugSymbols=false -o .\publish
+
+三、整理运行文件
+复制 publish 中除 .pdb 外的文件，保留相对路径；附上第三方许可目录 licenses、运行说明.txt，以及 samples 子目录（放入 fixtures\五种题型合成样本.quizbank.json 与 tests\fixtures\synthetic 下的 b1.quizbank.json、b2.quizbank.json、manual-conversion.quizbank.json、rc3-media.quizbank.json）。运行包不含数据库、测试代码、调试符号或预览图。

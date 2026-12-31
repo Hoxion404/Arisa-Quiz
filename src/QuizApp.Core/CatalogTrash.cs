@@ -218,6 +218,207 @@ internal sealed partial class Services
   }
  }
 
+ public Task<Result<TrashPurgeResult>> PurgeTrashAsync(PurgeTrashCommand command,CancellationToken ct=default)
+ {
+  lock(gate)
+  {
+   try
+   {
+    ct.ThrowIfCancellationRequested();
+    if(command is null||!ValidTrashId(command.BatchId))return Task.FromResult(E<TrashPurgeResult>("VALIDATION_FAILED","永久删除的批次 ID 无效"));
+    var writeError=ValidateCatalogWrite(command.Write);
+    if(writeError is not null)return Task.FromResult(new Result<TrashPurgeResult>(null,writeError));
+    using var c=OpenCatalog();using var tx=c.BeginTransaction();
+    var request=new{Operation="purge-trash",Command=command};
+    var replay=ReadCatalogReplay<TrashPurgeResult>(c,tx,command.Write,request);
+    if(replay is not null){tx.Rollback();return Task.FromResult(replay);}
+    var validatedPayloads=ValidateCatalogTrashData(c,tx,true)!;
+    var snapshot=ReadCatalogSnapshot(c,tx);
+    if(snapshot.Revision!=command.Write.ExpectedCatalogRevision)
+     return Task.FromResult(E<TrashPurgeResult>("STALE_VERSION","目录或回收站已变化，请刷新后重试"));
+    if(!validatedPayloads.TryGetValue(command.BatchId,out var payload))
+     return Task.FromResult(E<TrashPurgeResult>("NOT_FOUND","回收站批次不存在",command.BatchId));
+    var dependents=FindDependentTrashBatches(validatedPayloads,command.BatchId);
+    if(dependents.Count>0)
+     return Task.FromResult(E<TrashPurgeResult>("TRASH_DEPENDENT_EXISTS","回收站中仍有依赖此项的下级批次，请先永久删除相关下级批次，或清空回收站。",dependents[0],"dependent"));
+
+    using(var remove=c.CreateCommand())
+    {
+     remove.Transaction=tx;remove.CommandText="DELETE FROM catalog_trash WHERE batch_id=$id";remove.Parameters.AddWithValue("$id",command.BatchId);
+     if(remove.ExecuteNonQuery()!=1)throw new InvalidDataException("回收站批次在永久删除期间已变化");
+    }
+    CompactPartialTrashArraySlots(c,tx,validatedPayloads,payload);
+    ValidateCatalogTrashData(c,tx,true);ValidateCatalogData(c,tx);RebuildCatalogIdentityIndex(c,tx);
+    var nextRevision=checked(snapshot.Revision+1);SetCatalogRevision(c,tx,nextRevision);
+    var result=new TrashPurgeResult(nextRevision,1,payload.Scope.GroupCount,payload.Scope.BankCount,payload.Scope.ChapterCount,payload.Scope.QuestionCount);
+    SaveCatalogReplay(c,tx,command.Write,request,result);
+    BeforeTrashCommitTestHook.Value?.Invoke();ct.ThrowIfCancellationRequested();tx.Commit();
+    return Task.FromResult(Result<TrashPurgeResult>.Ok(result));
+   }
+   catch(OperationCanceledException){throw;}
+   catch(SqliteException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","永久删除事务未能提交："+e.Message));}
+   catch(IOException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","永久删除事务未能提交："+e.Message));}
+   catch(UnauthorizedAccessException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","永久删除事务未能提交："+e.Message));}
+   catch(InvalidDataException e){return Task.FromResult(E<TrashPurgeResult>("DATA_CORRUPT","回收站数据损坏："+e.Message));}
+   catch(JsonException e){return Task.FromResult(E<TrashPurgeResult>("DATA_CORRUPT","回收站数据损坏："+e.Message));}
+  }
+ }
+
+ public Task<Result<TrashPurgeResult>> EmptyTrashAsync(EmptyTrashCommand command,CancellationToken ct=default)
+ {
+  lock(gate)
+  {
+   try
+   {
+    ct.ThrowIfCancellationRequested();
+    if(command is null||command.ExpectedBatchIds is null||command.ExpectedBatchIds.Count==0)
+     return Task.FromResult(E<TrashPurgeResult>("VALIDATION_FAILED","清空回收站必须明确当前批次范围"));
+    var writeError=ValidateCatalogWrite(command.Write);
+    if(writeError is not null)return Task.FromResult(new Result<TrashPurgeResult>(null,writeError));
+    var expectedIds=new HashSet<string>(StringComparer.Ordinal);
+    foreach(var id in command.ExpectedBatchIds)
+     if(!ValidTrashId(id)||!expectedIds.Add(id))return Task.FromResult(E<TrashPurgeResult>("VALIDATION_FAILED","清空回收站批次列表无效或重复"));
+    using var c=OpenCatalog();using var tx=c.BeginTransaction();
+    var normalizedExpected=expectedIds.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+    var request=new{Operation="empty-trash",command.Write,ExpectedBatchIds=normalizedExpected};
+    var replay=ReadCatalogReplay<TrashPurgeResult>(c,tx,command.Write,request);
+    if(replay is not null){tx.Rollback();return Task.FromResult(replay);}
+    var validatedPayloads=ValidateCatalogTrashData(c,tx,true)!;
+    var snapshot=ReadCatalogSnapshot(c,tx);
+    if(snapshot.Revision!=command.Write.ExpectedCatalogRevision)
+     return Task.FromResult(E<TrashPurgeResult>("STALE_VERSION","目录或回收站已变化，请刷新后重试"));
+    if(validatedPayloads.Count==0||!expectedIds.SetEquals(validatedPayloads.Keys))
+     return Task.FromResult(E<TrashPurgeResult>("STALE_VERSION","回收站内容已变化，请刷新核对后再清空"));
+
+    var groupCount=0;var bankCount=0;var chapterCount=0;var questionCount=0;
+    foreach(var item in validatedPayloads.Values)
+    {
+     groupCount=checked(groupCount+item.Scope.GroupCount);
+     bankCount=checked(bankCount+item.Scope.BankCount);
+     chapterCount=checked(chapterCount+item.Scope.ChapterCount);
+     questionCount=checked(questionCount+item.Scope.QuestionCount);
+    }
+    using(var clear=c.CreateCommand())
+    {
+     clear.Transaction=tx;clear.CommandText="DELETE FROM catalog_trash";
+     if(clear.ExecuteNonQuery()!=validatedPayloads.Count)throw new InvalidDataException("清空回收站删除行数不符");
+    }
+    using(var remaining=c.CreateCommand())
+    {
+     remaining.Transaction=tx;remaining.CommandText="SELECT COUNT(*) FROM catalog_trash_ids";
+     if(Convert.ToInt64(remaining.ExecuteScalar())!=0)throw new InvalidDataException("清空回收站后仍残留身份占位");
+    }
+    ValidateCatalogTrashData(c,tx,true);ValidateCatalogData(c,tx);RebuildCatalogIdentityIndex(c,tx);
+    var nextRevision=checked(snapshot.Revision+1);SetCatalogRevision(c,tx,nextRevision);
+    var result=new TrashPurgeResult(nextRevision,validatedPayloads.Count,groupCount,bankCount,chapterCount,questionCount);
+    SaveCatalogReplay(c,tx,command.Write,request,result);
+    BeforeTrashCommitTestHook.Value?.Invoke();ct.ThrowIfCancellationRequested();tx.Commit();
+    return Task.FromResult(Result<TrashPurgeResult>.Ok(result));
+   }
+   catch(OperationCanceledException){throw;}
+   catch(SqliteException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","清空回收站事务未能提交："+e.Message));}
+   catch(IOException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","清空回收站事务未能提交："+e.Message));}
+   catch(UnauthorizedAccessException e){return Task.FromResult(E<TrashPurgeResult>("SAVE_FAILED","清空回收站事务未能提交："+e.Message));}
+   catch(InvalidDataException e){return Task.FromResult(E<TrashPurgeResult>("DATA_CORRUPT","回收站数据损坏："+e.Message));}
+   catch(JsonException e){return Task.FromResult(E<TrashPurgeResult>("DATA_CORRUPT","回收站数据损坏："+e.Message));}
+  }
+ }
+
+ static IReadOnlyList<string> FindDependentTrashBatches(IReadOnlyDictionary<string,TrashPayload> payloads,string targetBatchId)
+ {
+  if(!payloads.TryGetValue(targetBatchId,out var target))return [];
+  var purgedGroupId=target.Group?.Id;
+  var purgedWholeBankIds=target.Banks.Where(b=>b.WholeDocument is not null).Select(b=>b.BankId).ToHashSet(StringComparer.Ordinal);
+  var purgedPartialChaptersByBank=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
+  foreach(var bank in target.Banks.Where(b=>b.WholeDocument is null&&b.Chapters.Count>0))
+  {
+   if(!purgedPartialChaptersByBank.TryGetValue(bank.BankId,out var chapters))purgedPartialChaptersByBank.Add(bank.BankId,chapters=new(StringComparer.Ordinal));
+   foreach(var chapter in bank.Chapters)chapters.Add(chapter.Id);
+  }
+  var dependents=new List<string>();
+  foreach(var (batchId,other) in payloads.OrderBy(x=>x.Key,StringComparer.Ordinal))
+  {
+   if(string.Equals(batchId,targetBatchId,StringComparison.Ordinal))continue;
+   var depends=false;
+   if(purgedGroupId is not null&&other.Banks.Any(b=>b.WholeDocument is not null&&string.Equals(b.GroupId,purgedGroupId,StringComparison.Ordinal)))depends=true;
+   if(!depends&&other.Banks.Any(b=>b.WholeDocument is null&&purgedWholeBankIds.Contains(b.BankId)))depends=true;
+   if(!depends&&purgedPartialChaptersByBank.Count>0)
+   {
+    foreach(var ob in other.Banks.Where(b=>b.WholeDocument is null))
+    {
+     if(!purgedPartialChaptersByBank.TryGetValue(ob.BankId,out var purgedChapters))continue;
+     if(ob.Chapters.Any(ch=>ch.ParentId is not null&&purgedChapters.Contains(ch.ParentId))||
+        ob.Questions.Any(q=>q.ChapterId is not null&&purgedChapters.Contains(q.ChapterId)))
+     {depends=true;break;}
+    }
+   }
+   if(depends)dependents.Add(batchId);
+  }
+  return dependents;
+ }
+
+ static void CompactPartialTrashArraySlots(SqliteConnection c,SqliteTransaction tx,IReadOnlyDictionary<string,TrashPayload> payloads,TrashPayload purged)
+ {
+  var removedByKey=purged.Reservations
+   .Where(r=>r.OwnerBankId is not null&&r.ArraySlot.HasValue&&(r.Kind is CatalogKind.Chapter or CatalogKind.Question))
+   .GroupBy(r=>(BankId:r.OwnerBankId!,r.Kind))
+   .ToDictionary(g=>g.Key,g=>g.Select(x=>x.ArraySlot!.Value).OrderBy(x=>x).ToArray());
+  if(removedByKey.Count==0)return;
+  foreach(var (batchId,other) in payloads)
+  {
+   if(string.Equals(batchId,purged.BatchId,StringComparison.Ordinal))continue;
+   var changed=false;
+   var updatedReservations=new List<TrashReservedNode>(other.Reservations.Count);
+   foreach(var node in other.Reservations)
+   {
+    if(node.OwnerBankId is not null&&node.ArraySlot.HasValue&&removedByKey.TryGetValue((node.OwnerBankId,node.Kind),out var removedSlots))
+    {
+     var shift=removedSlots.Count(s=>s<node.ArraySlot.Value);
+     if(shift>0)
+     {
+      var nextSlot=checked(node.ArraySlot.Value-shift);
+      updatedReservations.Add(node with{ArraySlot=nextSlot});
+      changed=true;
+      continue;
+     }
+    }
+    updatedReservations.Add(node);
+   }
+   if(!changed)continue;
+   var updatedPayload=other with{Reservations=updatedReservations};
+   using(var updateBatch=c.CreateCommand())
+   {
+    updateBatch.Transaction=tx;updateBatch.CommandText="UPDATE catalog_trash SET payload=$payload WHERE batch_id=$batch";
+    updateBatch.Parameters.AddWithValue("$payload",S(updatedPayload));updateBatch.Parameters.AddWithValue("$batch",batchId);
+    if(updateBatch.ExecuteNonQuery()!=1)throw new InvalidDataException("压缩回收站槽位时目标批次缺失");
+   }
+   foreach(var node in updatedReservations)
+   {
+    if(node.OwnerBankId is null||!node.ArraySlot.HasValue)continue;
+    using var updateSlot=c.CreateCommand();updateSlot.Transaction=tx;
+    updateSlot.CommandText="UPDATE catalog_trash_ids SET array_slot=$slot WHERE id=$id AND kind=$kind AND batch_id=$batch";
+    updateSlot.Parameters.AddWithValue("$slot",node.ArraySlot.Value);updateSlot.Parameters.AddWithValue("$id",node.Id);
+    updateSlot.Parameters.AddWithValue("$kind",node.Kind.ToString());updateSlot.Parameters.AddWithValue("$batch",batchId);
+    if(updateSlot.ExecuteNonQuery()!=1)throw new InvalidDataException("压缩回收站槽位时身份占位缺失");
+   }
+  }
+ }
+
+ static Dictionary<string,DateTimeOffset> ReadTrashDeletedUtcByBatch(SqliteConnection c,SqliteTransaction tx)
+ {
+  var result=new Dictionary<string,DateTimeOffset>(StringComparer.Ordinal);
+  using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="SELECT batch_id,deleted_utc FROM catalog_trash";
+  using var r=q.ExecuteReader();
+  while(r.Read())
+  {
+   var id=r.GetString(0);var utc=r.GetString(1);
+   if(!DateTimeOffset.TryParseExact(utc,"O",CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out var deleted)||deleted.Offset!=TimeSpan.Zero)
+    throw new InvalidDataException($"批次 {id} 的删除时间无效");
+   result.Add(id,deleted);
+  }
+  return result;
+ }
+
  sealed record AnalysisResult(DeleteAnalysis? Value,AppError? Error);
 
  static AnalysisResult AnalyzeDelete(SqliteConnection c,SqliteTransaction tx,CatalogSnapshot snapshot,DeleteSelection? selection)

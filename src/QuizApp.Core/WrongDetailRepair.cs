@@ -10,7 +10,7 @@ internal sealed partial class Services
  {
   try
   {
-   using var c=OpenCatalog();using var q=c.CreateCommand();q.CommandText="SELECT rowid,session_id,question_id,body FROM wrong_details ORDER BY rowid DESC";using var r=q.ExecuteReader();var rows=new List<(long Id,string SessionId,string QuestionId,string Body)>();while(r.Read())rows.Add((r.GetInt64(0),r.GetString(1),r.GetString(2),r.GetString(3)));r.Close();
+   using var c=OpenCatalog();using var q=c.CreateCommand();q.CommandText=WrongRows(c,null);using var r=q.ExecuteReader();var rows=new List<(long Id,string SessionId,string QuestionId,string Body)>();while(r.Read())rows.Add((r.GetInt64(0),r.GetString(1),r.GetString(2),r.GetString(3)));r.Close();
    var list=new List<WrongDetailDto>();
    foreach(var (rowId,rowSessionId,rowQuestionId,body) in rows)
    {
@@ -23,7 +23,7 @@ internal sealed partial class Services
   catch(OperationCanceledException){throw;}catch(SqliteException e){return Task.FromResult(E<Page<WrongDetailDto>>("READ_FAILED","错题记录读取失败："+e.Message));}catch(IOException e){return Task.FromResult(E<Page<WrongDetailDto>>("READ_FAILED","错题记录读取失败："+e.Message));}catch(UnauthorizedAccessException e){return Task.FromResult(E<Page<WrongDetailDto>>("READ_FAILED","错题记录读取失败："+e.Message));}
  }
 
- WrongDetailDto? TryRepairWrongDetail(SqliteConnection catalogConnection,long rowId,string body,WrongDetailDto detail)
+ WrongDetailDto? TryRepairWrongDetail(SqliteConnection catalogConnection,long rowId,string body,WrongDetailDto detail,bool persist=true)
  {
   if(detail is null||string.IsNullOrWhiteSpace(detail.SessionId)||string.IsNullOrWhiteSpace(detail.QuestionId))return null;
   if(detail.IsCorrect is true||!string.IsNullOrWhiteSpace(detail.RevisionId)&&detail.Snapshot is not null&&detail.SubmittedAnswer is not null&&detail.SessionTitle is not null&&detail.ItemIndex is not null&&detail.IsCorrect is not null&&detail.Assets is not null)return null;
@@ -51,7 +51,7 @@ internal sealed partial class Services
    changed|=SetMissing(node,"IsCorrect",false);
    changed|=SetMissing(node,"Assets",matched.Assets.ToArray());
    if(!changed)return null;
-   var repairedBody=node.ToJsonString();using var update=catalogConnection.CreateCommand();update.CommandText="UPDATE wrong_details SET body=$body WHERE rowid=$id";update.Parameters.AddWithValue("$body",repairedBody);update.Parameters.AddWithValue("$id",rowId);if(update.ExecuteNonQuery()!=1)return null;
+   var repairedBody=node.ToJsonString();if(!persist)return D<WrongDetailDto>(repairedBody);using var update=catalogConnection.CreateCommand();update.CommandText="UPDATE wrong_details SET body=$body WHERE rowid=$id";update.Parameters.AddWithValue("$body",repairedBody);update.Parameters.AddWithValue("$id",rowId);if(update.ExecuteNonQuery()!=1)return null;
    return D<WrongDetailDto>(repairedBody);
   }
   catch{return null;}

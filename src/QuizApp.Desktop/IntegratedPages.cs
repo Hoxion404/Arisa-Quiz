@@ -229,23 +229,6 @@ public partial class MainWindow
         toggle.Click += Theme_Click;
         row.Children.Add(toggle);
         card.Children.Add(row);
-        AddMotionSetting(L("主题切换动效", "Theme transition", "テーマ切り替えのアニメーション"),
-            _settings.ThemeTransitionEnabled, FeedbackSetting.ThemeTransition);
-        AddMotionSetting(L("题库拖放动效", "Question bank drag-and-drop effects", "問題集のドラッグ＆ドロップ効果"),
-            _settings.ImportDragMotionEnabled, FeedbackSetting.ImportDragMotion);
-
-        void AddMotionSetting(string label, bool enabled, FeedbackSetting setting)
-        {
-            var checkBox = new CheckBox
-            {
-                Content = label, IsChecked = enabled, IsEnabled = _settingsAvailable,
-                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0)
-            };
-            checkBox.Checked += async (_, _) => await SaveFeedbackSettingAsync(checkBox, setting);
-            checkBox.Unchecked += async (_, _) => await SaveFeedbackSettingAsync(checkBox, setting);
-            card.Children.Add(checkBox);
-        }
-
         var particles = new CheckBox
         {
             Content = UiStrings.Text("粒子反馈"), IsChecked = _settings.ParticleFeedbackEnabled, IsEnabled = _settingsAvailable,
@@ -297,53 +280,15 @@ public partial class MainWindow
         return page;
     }
 
-    private async Task<UIElement> BuildSessionsPageAsync(string? justFinishedSessionId = null)
+    private void AddPracticePrompt(Panel card, PromptView prompt)
     {
-        _archiveHasForegroundArisa = justFinishedSessionId is not null;
-        var page = new StackPanel(); var r = await _services.Practice.ListAsync(new PageRequest(300)); if (!r.IsSuccess) return ErrorPage(r.Error!);
-        CollectStudyTime();
-        await SaveStudyTimeAsync();
-        var savedTimes = await _services.Records.GetPracticeTimesAsync();
-        var studyTimes = (savedTimes.Data ?? []).GroupBy(row => row.SessionId)
-            .ToDictionary(group => group.Key, group => group.Sum(row => row.Milliseconds));
-        var sessions = r.Data!.Items;
-        if (justFinishedSessionId is not null && _activeSession?.Session is { State: SessionState.Finished } finished &&
-            finished.SessionId == justFinishedSessionId)
-            sessions = sessions.Where(session => session.SessionId != justFinishedSessionId).Prepend(finished).ToArray();
-        if (sessions.Count == 0) { page.Children.Add(Notice(UiStrings.Text("还没有练习存档"), UiStrings.Text("开始一轮练习后，存档会显示在这里。"), "empty")); return page; }
-        var bankTitles = sessions.Any(session => session.BankId is not null && string.IsNullOrWhiteSpace(session.BankTitle))
-            ? (await _services.Library.ListTreeAsync()).Data?.Banks.ToDictionary(bank => bank.Id, bank => bank.Title)
-            : null;
-        foreach (var s in sessions)
+        card.Children.Add(new TextBlock
         {
-            var card = NewCard(page); var info = new StackPanel { MinWidth = 0 };
-            info.Children.Add(new TextBlock { Text = s.State == SessionState.Corrupt ? UiStrings.Text("⚠ 存档异常") : FormatArchiveTitle(s, bankTitles), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource(s.State == SessionState.Corrupt ? "ErrorBrush" : "TextBrush"), TextWrapping = TextWrapping.Wrap });
-            if (s.State != SessionState.Corrupt) info.Children.Add(new TextBlock
-            {
-                Text = L($"{s.Answered}/{s.Total} 已判 · 对 {s.Correct} · 错 {s.Wrong} · 跳过 {s.Skipped} · 待自评 {s.PendingSelfReview}",
-                    $"{s.Answered}/{s.Total} graded · {s.Correct} correct · {s.Wrong} wrong · {s.Skipped} skipped · {s.PendingSelfReview} pending",
-                    $"採点済み {s.Answered}/{s.Total} · 正解 {s.Correct} · 不正解 {s.Wrong} · スキップ {s.Skipped} · 自己採点待ち {s.PendingSelfReview}"),
-                Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 12, 0), TextWrapping = TextWrapping.Wrap
-            });
-            if (s.ExamSubmittedUtc is { } submitted && DateTimeOffset.TryParse(s.CreatedUtc, out var began))
-                info.Children.Add(FeedbackText(L("考试用时", "Exam time", "試験時間") + "  " +
-                    ClockDuration((long)(submitted - began).TotalMilliseconds)));
-            else if (studyTimes.TryGetValue(s.SessionId, out var duration))
-                info.Children.Add(FeedbackText(L("刷题用时", "Practice time", "練習時間") + "  " + ClockDuration(duration)));
-            card.Children.Add(info);
-            if (s.SessionId == justFinishedSessionId && s.State == SessionState.Finished)
-                card.Children.Add(BuildFinishScene(s, s.BestCorrectStreak));
-            var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-            if (s.State == SessionState.Corrupt) info.Children.Add(new TextBlock { Text = UiStrings.Text("此文件无法恢复，已禁用继续练习和错题入本。文件：") + s.FilePath, Foreground = (Brush)FindResource("ErrorBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 8, 0) });
-            else
-            {
-                var open = new Button { Content = s.State == SessionState.Finished ? UiStrings.Text("查看结果") : UiStrings.Text("继续练习"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; open.Click += async (_, _) => await OpenSessionFromPageAsync(s.SessionId, "存档"); actions.Children.Add(open);
-                var wrong = new Button { Content = UiStrings.Text("整轮错题入本"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; wrong.Click += async (_, _) => { var a = await _services.Records.AddWrongAsync(s.SessionId); if (!a.IsSuccess) ShowError(a.Error!); else ShowMessage($"新增 {a.Data!.NewQuestions} 道题，{a.Data.NewDetails} 条作答记录。", "已加入错题本"); }; actions.Children.Add(wrong);
-            }
-            if (s.State != SessionState.Corrupt) card.Children.Add(actions);
-
-        }
-        return page;
+            Text = TypeText(prompt.Type), FontSize = 14, FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("AccentBrush"), Margin = new Thickness(0, 0, 0, 5),
+            HorizontalAlignment = HorizontalAlignment.Left, Name = "QuestionTypeLabel"
+        });
+        AddPrompt(card, prompt);
     }
 
     private async Task<UIElement> BuildPracticePageAsync(int streak = 0)
@@ -369,9 +314,9 @@ public partial class MainWindow
         _shortInput = null;
 
         var page = PracticePageStack(session.Title, L(
-            $"题号 {index + 1} / {session.Total}　·　{TypeText(prompt.Type)}　·　已完成 {session.Answered + session.Skipped}　·　待自评 {session.PendingSelfReview}",
-            $"Question {index + 1} / {session.Total} · {TypeText(prompt.Type)} · {session.Answered + session.Skipped} completed · {session.PendingSelfReview} pending",
-            $"第 {index + 1} 問 / {session.Total} · {TypeText(prompt.Type)} · 完了 {session.Answered + session.Skipped} · 自己採点待ち {session.PendingSelfReview}"));
+            $"题号 {index + 1} / {session.Total}　·　已完成 {session.Answered + session.Skipped}　·　待自评 {session.PendingSelfReview}",
+            $"Question {index + 1} / {session.Total} · {session.Answered + session.Skipped} completed · {session.PendingSelfReview} pending",
+            $"第 {index + 1} 問 / {session.Total} · 完了 {session.Answered + session.Skipped} · 自己採点待ち {session.PendingSelfReview}"));
         page.Children.Add(ProgressFor(session, index));
         if (examActive) AddExamCountdown(page, session);
 
@@ -385,7 +330,7 @@ public partial class MainWindow
         page.Children.Add(navigation);
 
         var card = NewCard(page);
-        AddPrompt(card, prompt);
+        AddPracticePrompt(card, prompt);
         if (item.Feedback is null)
         {
             var inputs = _practiceInputs = new StackPanel();
@@ -524,8 +469,10 @@ public partial class MainWindow
             $"Question {item.ItemIndex + 1} / {session.Total} · {completed} completed · {session.Correct} correct · {session.Wrong} wrong · {session.Skipped} skipped · {session.PendingSelfReview} pending",
             $"第 {item.ItemIndex + 1} 問 / {session.Total} · 完了 {completed} · 正解 {session.Correct} · 不正解 {session.Wrong} · スキップ {session.Skipped} · 自己採点待ち {session.PendingSelfReview}"));
         page.Children.Add(ProgressFor(session, item.ItemIndex));
+        if (session.IsWrongPractice && session.State == SessionState.Finished)
+            page.Children.Add(await BuildWrongCleanupAsync(session));
         var card = NewCard(page);
-        AddPrompt(card, prompt);
+        AddPracticePrompt(card, prompt);
         AddReadOnlyOptions(card, prompt, item.Draft, item.Feedback);
         if (item.Feedback is { } feedback)
         {
@@ -652,6 +599,8 @@ public partial class MainWindow
             if (!await UpdatePracticeAsync(PracticeAction.Finish, refresh: false)) return;
             _activeExams.Remove(sessionId);
             _readOnlyHistory = false;
+            _trashView = false;
+            _archiveCategory = null;
             _page = "存档";
             UpdateNavigation(_page);
             ShowContent(await BuildSessionsPageAsync(_activeSession!.Session.ExamDeadlineUtc is null ? sessionId : null));
@@ -879,55 +828,6 @@ public partial class MainWindow
         return session.ExamDeadlineUtc is null ? title : $"{ExamLabel} · {title}";
     }
 
-    private async Task<UIElement> BuildWrongPageAsync()
-    {
-        var page = new StackPanel(); var r = await _services.Records.ListWrongAsync(new PageRequest(500)); if (!r.IsSuccess) return ErrorPage(r.Error!);
-        if (r.Data!.Items.Count == 0) { page.Children.Add(Notice(UiStrings.Text("错题本还是空的"), UiStrings.Text("到存档中选择“整轮错题入本”。"), "empty")); return page; }
-
-
-        var favoritesResult = await _services.Records.ListFavoritesAsync(new PageRequest(500)); var favoriteIds = favoritesResult.IsSuccess ? favoritesResult.Data!.Items.Where(x => x.IsFavorite).Select(x => x.QuestionId).ToHashSet() : new HashSet<string>();
-        foreach (var group in r.Data.Items.GroupBy(x => x.QuestionId))
-        {
-            var d = group.First(); var card = NewCard(page); card.Children.Add(new TextBlock { Text = d.Snapshot.Stem, FontSize = 17, FontWeight = FontWeights.SemiBold });
-            card.Children.Add(new TextBlock { Text = $"{TypeText(d.Snapshot.Type)} · {group.Count()} 次错题记录", Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 0, 0) });
-            var favorite = new Button { Content = favoriteIds.Contains(d.QuestionId) ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
-            favorite.Click += async (_, _) => { var isFavorite = !favoriteIds.Contains(d.QuestionId); var changed = await _services.Records.SetFavoriteAsync(d.QuestionId, isFavorite, new FavoriteSource(FavoriteSourceKind.Session, d.SessionId)); if (!changed.IsSuccess) ShowError(changed.Error!); else { if (isFavorite) favoriteIds.Add(d.QuestionId); else favoriteIds.Remove(d.QuestionId); favorite.Content = isFavorite ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"); } }; card.Children.Add(favorite);
-            var details = new Expander { Header = UiStrings.Text("展开各轮题目快照与作答"), Margin = new Thickness(0, 8, 0, 0) }; var detailPanel = new StackPanel();
-            var attempts = group.OrderByDescending(attempt => attempt.AddedUtc).ToArray();
-            details.Expanded += async (_, e) =>
-            {
-                if (!ReferenceEquals(e.Source, details) || detailPanel.Children.Count != 0) return;
-                foreach (var attempt in attempts)
-                {
-                    var box = NewCard(detailPanel, inset: true);
-                    box.Children.Add(SectionLabel($"{attempt.SessionTitle ?? attempt.SessionId} · {attempt.AddedUtc.ToLocalTime():yyyy-MM-dd HH:mm} · 版本 {attempt.RevisionId}"));
-                    var saved = attempt.Snapshot;
-                    var prompt = new PromptView(saved.Id, saved.RevisionId, saved.Type, saved.Stem,
-                        saved.Options, saved.StemMedia ?? [], [], attempt.Assets);
-                    var feedback = new FeedbackView(AnswerState.Graded,
-                        attempt.IsCorrect, saved.Answer, saved.Explanation, saved.ExplanationMedia ?? [], []);
-                    AddPrompt(box, prompt);
-                    AddReadOnlyOptions(box, prompt, attempt.SubmittedAnswer, feedback);
-                    var showReviewedPoints = false;
-                    if (saved.Type == QuestionType.Short && attempt.ItemIndex is int index)
-                    {
-                        var item = await _services.Practice.GetItemAsync(attempt.SessionId, index);
-                        if (item.IsSuccess && item.Data is { Feedback: { } review } stored &&
-                            stored.Prompt.QuestionId == attempt.QuestionId && stored.Prompt.RevisionId == attempt.RevisionId)
-                        {
-                            feedback = feedback with { MetPointIds = review.MetPointIds };
-                            showReviewedPoints = true;
-                        }
-                    }
-                    AddFeedback(box, prompt, feedback, attempt.SubmittedAnswer, showReviewedPoints);
-                }
-            };
-
-            details.Content = detailPanel; card.Children.Add(details);
-        }
-        return page;
-    }
-
     private async Task<UIElement> BuildFavoritesPageAsync()
     {
         var page = new StackPanel(); var r = await _services.Records.ListFavoritesAsync(new PageRequest(500)); if (!r.IsSuccess) return ErrorPage(r.Error!);
@@ -950,37 +850,27 @@ public partial class MainWindow
             ? files[0]
             : null;
 
-    private string? CopyableBankPath(DragEventArgs e) =>
-        !_importInProgress && !_closeAttemptRunning && !_allowClose && _services is not null &&
-        (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DroppedBankPath(e.Data) : null;
-
     private void Bank_PreviewDragOver(object sender, DragEventArgs e)
     {
-        var path = CopyableBankPath(e);
-        SetBankDropOutline(path is not null);
         if (!e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false)) return;
-        e.Effects = path is not null ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = !_importInProgress && !_closeAttemptRunning && _services is not null &&
+            (e.AllowedEffects & DragDropEffects.Copy) != 0 && DroppedBankPath(e.Data) is not null
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
         e.Handled = true;
     }
 
-    private void Bank_PreviewDragLeave(object sender, DragEventArgs e) => SetBankDropOutline(false);
-
     private async void Bank_PreviewDrop(object sender, DragEventArgs e)
     {
-        SetBankDropOutline(false);
         if (!e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false)) return;
-        var path = CopyableBankPath(e);
-        e.Effects = path is not null ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-        if (path is not null)
+        Bank_PreviewDragOver(sender, e);
+        if (e.Effects == DragDropEffects.Copy && DroppedBankPath(e.Data) is { } path)
             await ImportBankAsync(path);
     }
 
     private async Task ImportBankAsync(string? path = null, Control? launcher = null)
     {
         if (_importInProgress || _closeAttemptRunning) return;
-        var dragged = path is not null;
-        ClearImportMotion();
         _importInProgress = true;
         await _practiceTransitionGate.WaitAsync();
         try
@@ -994,7 +884,7 @@ public partial class MainWindow
             }
             var result = await _services.Import.StageAsync([new ImportSource(path)], new ImportOptions("local-quiz-bank"));
             if (!result.IsSuccess) { ShowError(result.Error!); return; }
-            await ShowImportPreviewAsync(result.Data!, dragged);
+            await ShowImportPreviewAsync(result.Data!);
         }
         finally
         {
@@ -1004,14 +894,29 @@ public partial class MainWindow
         }
     }
 
-    private async Task ShowImportPreviewAsync(ImportPreview p, bool dragged)
+    private async Task ShowImportPreviewAsync(ImportPreview p)
     {
         ImportReceipt? receipt = null;
-        var window = CreateImportPreviewWindow(p, value => receipt = value, dragged);
+        var purgedTrash = false;
+        ImportConflictInfo? initialConflict = null;
+        if (p.CanCommit)
+        {
+            try
+            {
+                var inspected = await _services.Import.InspectConflictAsync(p.StageId, p.Revision);
+                if (inspected.IsSuccess) initialConflict = inspected.Data;
+            }
+            catch (Exception ex) when (IsCatalogAccessFailure(ex)) { }
+        }
+        var window = CreateImportPreviewWindow(p, (value, purged) => { receipt = value; purgedTrash = purged; }, initialConflict);
         window.ShowDialog();
         if (receipt is null) return;
         _catalogSelection = new CatalogNodeRef(CatalogKind.Bank, receipt.BankId);
-        ShowImportReceipt(receipt, dragged);
+        ShowMessage(purgedTrash
+            ? L($"已永久删除回收站同名项，并导入 {receipt.QuestionCount} 道题。",
+                $"Permanently deleted the matching recycle bin bank and imported {receipt.QuestionCount} questions.",
+                $"ごみ箱の同名問題集を完全削除し、{receipt.QuestionCount} 問をインポートしました。")
+            : ImportReceiptText(receipt), UiStrings.Text("导入完成"));
         if (_page is "题库管理" or "开始刷题")
         {
             _conversionGuideOpen = false;
@@ -1019,82 +924,117 @@ public partial class MainWindow
         }
     }
 
-    private void ShowImportReceipt(ImportReceipt receipt, bool dragged)
-    {
-        var title = UiStrings.Text("导入完成");
-        var text = ImportReceiptText(receipt);
-        if (!dragged || !CanPlayImportMotion)
-        {
-            ShowMessage(text, title);
-            return;
-        }
-
-        var window = new Window
-        {
-            Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-            Background = (Brush)FindResource("SurfaceBrush"), Foreground = (Brush)FindResource("TextBrush"),
-            FontFamily = FontFamily, FontSize = FontSize, UseLayoutRounding = true, MinWidth = 340
-        };
-        var root = new DockPanel { Margin = new Thickness(20) };
-        var ok = new Button
-        {
-            Content = L("确定", "OK", "OK"), IsDefault = true, IsCancel = true,
-            HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0)
-        };
-        ok.Click += (_, _) => window.Close();
-        DockPanel.SetDock(ok, Dock.Bottom);
-        root.Children.Add(ok);
-        var row = new DockPanel();
-        var motion = CreateImportLightSheets(closing: true);
-        DockPanel.SetDock(motion, Dock.Left);
-        row.Children.Add(motion);
-        row.Children.Add(new TextBlock
-        {
-            Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 380,
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        root.Children.Add(row);
-        window.Content = root;
-        window.Loaded += (_, _) =>
-        {
-            ok.Focus();
-            if (CanPlayImportMotion) PlayImportSuccess(motion);
-        };
-        window.Closed += (_, _) => ClearImportSuccessMotion();
-        window.ShowDialog();
-    }
-
-    private Window CreateImportPreviewWindow(ImportPreview p, Action<ImportReceipt> committed, bool dragged)
+    private Window CreateImportPreviewWindow(ImportPreview p, Action<ImportReceipt, bool> committed, ImportConflictInfo? initialConflict = null)
     {
         var window = new Window
         {
             Title = UiStrings.Text("导入预览 · ") + p.CandidateBank.Title,
-            Owner = this,
-            Width = 900, Height = 660, MinWidth = 700, MinHeight = 500,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 900, Height = 680, MinWidth = 700, MinHeight = 520,
+            WindowStartupLocation = IsVisible ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
             Background = (Brush)FindResource("CanvasBrush"),
             Foreground = (Brush)FindResource("TextBrush"),
             FontFamily = FontFamily, FontSize = FontSize, UseLayoutRounding = true
         };
+        if (IsVisible) window.Owner = this;
         var root = new Grid { Margin = new Thickness(20) };
         root.RowDefinitions.Add(new RowDefinition());
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var cancel = new Button { Content = UiStrings.Text("取消"), Margin = new Thickness(0, 0, 8, 0) };
-        var confirm = new Button { Content = UiStrings.Text("确认导入"), Style = (Style)FindResource("PrimaryButton"), IsEnabled = p.CanCommit };
-        var clone = new Button { Content = UiStrings.Text("另存为新题库"), Style = (Style)FindResource("PrimaryButton"), Visibility = Visibility.Collapsed };
-        var conflict = new TextBlock
+        var cancel = new Button { Name = "ImportCancelButton", Content = UiStrings.Text("取消"), Margin = new Thickness(0, 0, 8, 0) };
+        var confirm = new Button { Name = "ImportConfirmButton", Content = UiStrings.Text("确认导入"), Style = (Style)FindResource("PrimaryButton"), IsEnabled = p.CanCommit };
+        var clone = new Button { Name = "ImportCloneButton", Content = UiStrings.Text("另存为新题库"), Margin = new Thickness(0, 0, 8, 0), Visibility = Visibility.Collapsed };
+        var purgeImport = new Button
         {
-            Text = L("标识已被题库或回收站占用。可取消后到回收站恢复原项目，或另存为新题库。",
-                "ID already in use. Cancel to restore the original if it is in the recycle bin, or save as a new bank.",
-                "ID は使用中です。ごみ箱にある場合はキャンセルして復元するか、新しい問題集として保存してください。"),
-            Foreground = (Brush)FindResource("ErrorBrush"), Margin = new Thickness(0, 8, 0, 0),
+            Name = "ImportPurgeTrashButton",
+            Content = L("删除回收站同名项并导入", "Delete bin copy & import", "ごみ箱の同名項目を削除してインポート"),
+            Style = (Style)FindResource("PrimaryButton"),
             Visibility = Visibility.Collapsed
         };
+
+        var conflictBox = new Border
+        {
+            Name = "ImportConflictPanel",
+            Margin = new Thickness(0, 10, 0, 0),
+            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            Visibility = Visibility.Collapsed
+        };
+        conflictBox.SetResourceReference(Border.BackgroundProperty, "ErrorSoftBrush");
+        conflictBox.SetResourceReference(Border.BorderBrushProperty, "ErrorBrush");
+        var conflictStack = new StackPanel();
+        var conflictHeading = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        conflictHeading.SetResourceReference(TextBlock.ForegroundProperty, "ErrorBrush");
+        var conflictDetail = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        var conflictTarget = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        conflictTarget.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        var purgeConfirmPanel = new StackPanel { Name = "ImportPurgeConfirmPanel", Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+        var purgeConfirmText = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+        purgeConfirmText.SetResourceReference(TextBlock.ForegroundProperty, "ErrorBrush");
+        var purgeConfirmButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var purgeBack = new Button { Name = "ImportPurgeBackButton", Content = L("返回", "Back", "戻る"), Margin = new Thickness(0, 0, 8, 0) };
+        var purgeConfirmExecute = new Button
+        {
+            Name = "ImportPurgeConfirmButton",
+            Content = L("确认永久删除并导入", "Confirm permanent delete & import", "完全削除してインポートを確定"),
+            Style = (Style)FindResource("PrimaryButton")
+        };
+        purgeConfirmButtons.Children.Add(purgeBack);
+        purgeConfirmButtons.Children.Add(purgeConfirmExecute);
+        purgeConfirmPanel.Children.Add(purgeConfirmText);
+        purgeConfirmPanel.Children.Add(purgeConfirmButtons);
+        conflictStack.Children.Add(conflictHeading);
+        conflictStack.Children.Add(conflictDetail);
+        conflictStack.Children.Add(conflictTarget);
+        conflictStack.Children.Add(purgeConfirmPanel);
+        conflictBox.Child = conflictStack;
+
+        var currentConflict = initialConflict ?? new ImportConflictInfo(ImportConflictKind.None, 0, [], null, []);
         var allowClose = false;
         var busy = false;
+        var confirmingPurge = false;
+
+        string AmbiguityText(string? reason) => reason switch
+        {
+            "TITLE_MISMATCH" => L("回收站中存在同标识但不同名称的题库，为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "The recycle bin contains a bank with the same ID but a different title. One-click deletion is disabled to prevent accidental loss. Check the recycle bin or save as a new bank.",
+                "ごみ箱に同じ ID で名前の異なる問題集があるため、誤削除防止のためワンクリック削除はできません。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            "GROUP_BATCH" => L("冲突题库位于回收站的整组删除批次中（包含分组或其他内容），为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "The conflicting bank is part of a deleted group batch in the recycle bin. One-click deletion is disabled to avoid removing the group or sibling banks. Check the recycle bin or save as a new bank.",
+                "競合する問題集はごみ箱のグループ一括削除に含まれています。誤削除防止のためワンクリック削除はできません。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            "PARTIAL_BATCH" => L("冲突标识属于回收站中的局部章节或题目批次，不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "The conflicting IDs belong to a partial chapter or question batch in the recycle bin. One-click deletion is disabled. Check the recycle bin or save as a new bank.",
+                "競合する ID はごみ箱内の章または問題の部分削除に含まれています。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            "MULTIPLE_BATCHES" => L("冲突涉及回收站中的多个批次，为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "The conflict spans multiple recycle bin batches. One-click deletion is disabled to prevent accidental loss. Check the recycle bin or save as a new bank.",
+                "競合がごみ箱内の複数バッチにまたがっています。誤削除防止のためワンクリック削除はできません。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            "HAS_DEPENDENT_BATCHES" => L("回收站中仍有依赖此题库的其他删除批次，为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "Other recycle bin batches still depend on this bank. One-click deletion is disabled. Check the recycle bin or save as a new bank.",
+                "ごみ箱内にこの問題集へ依存する別バッチが残っています。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            "BANK_ID_MISMATCH" => L("冲突的章节或题目标识属于回收站中的另一本题库，为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "Conflicting chapter or question IDs belong to a different bank in the recycle bin. One-click deletion is disabled. Check the recycle bin or save as a new bank.",
+                "競合する章または問題の ID がごみ箱内の別の問題集に属しています。ごみ箱で確認するか、新しい問題集として保存してください。"),
+            _ => L("回收站冲突目标存在歧义，为避免误删不支持一键删除。请取消后前往「题库管理 → 回收站」核对处理，或另存为新题库。",
+                "The recycle bin conflict target is ambiguous. One-click deletion is disabled. Check the recycle bin or save as a new bank.",
+                "ごみ箱の競合対象を一つに特定できないため、ワンクリック削除はできません。ごみ箱で確認するか、新しい問題集として保存してください。")
+        };
+
+        string FormatBatches(IReadOnlyList<ImportConflictBatch> batches)
+        {
+            if (batches.Count == 0) return "";
+            var lines = batches.Take(4).Select(b =>
+            {
+                var time = b.DeletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                return L($"· {b.SummaryTitle}（删除于 {time}，题库 {b.BankCount} · 章节 {b.ChapterCount} · 题目 {b.QuestionCount}）",
+                    $"· {b.SummaryTitle} (deleted {time}, banks {b.BankCount} · chapters {b.ChapterCount} · questions {b.QuestionCount})",
+                    $"· {b.SummaryTitle}（削除日時 {time}、問題集 {b.BankCount} · 章 {b.ChapterCount} · 問題 {b.QuestionCount}）");
+            }).ToList();
+            if (batches.Count > 4)
+                lines.Add(L($"· 其余 {batches.Count - 4} 个冲突批次…", $"· {batches.Count - 4} more conflicting batches…", $"· ほか {batches.Count - 4} 件の競合バッチ…"));
+            return string.Join(Environment.NewLine, lines);
+        }
 
         void SetBusy(bool active)
         {
@@ -1102,6 +1042,89 @@ public partial class MainWindow
             cancel.IsEnabled = !active;
             confirm.IsEnabled = !active && p.CanCommit && confirm.Visibility == Visibility.Visible;
             clone.IsEnabled = !active && p.CanCommit && clone.Visibility == Visibility.Visible;
+            purgeImport.IsEnabled = !active && p.CanCommit && purgeImport.Visibility == Visibility.Visible && !confirmingPurge;
+            purgeBack.IsEnabled = !active && confirmingPurge;
+            purgeConfirmExecute.IsEnabled = !active && confirmingPurge;
+        }
+
+        void ApplyConflict(ImportConflictInfo info)
+        {
+            currentConflict = info;
+            confirmingPurge = false;
+            purgeConfirmPanel.Visibility = Visibility.Collapsed;
+            conflictTarget.Visibility = Visibility.Collapsed;
+            conflictTarget.Text = "";
+            if (info.Kind == ImportConflictKind.None)
+            {
+                conflictBox.Visibility = Visibility.Collapsed;
+                confirm.Visibility = Visibility.Visible;
+                clone.Visibility = Visibility.Collapsed;
+                purgeImport.Visibility = Visibility.Collapsed;
+                SetBusy(busy);
+                return;
+            }
+
+            conflictBox.Visibility = Visibility.Visible;
+            confirm.Visibility = Visibility.Collapsed;
+            clone.Visibility = Visibility.Visible;
+            var canPurge = info.Kind == ImportConflictKind.TrashSameNameBank && info.PurgeTarget is not null;
+            purgeImport.Visibility = canPurge ? Visibility.Visible : Visibility.Collapsed;
+            clone.Style = (Style)FindResource(canPurge ? typeof(Button) : "PrimaryButton");
+
+            var activeList = string.Join(L("、", ", ", "、"), info.ActiveBankTitles);
+            switch (info.Kind)
+            {
+                case ImportConflictKind.Active:
+                    conflictHeading.Text = L("与现有活动题库冲突", "Conflicts with an active question bank", "有効な問題集と競合しています");
+                    conflictDetail.Text = L($"标识已被现有活动题库占用（{activeList}），且内容存在差异。不会删除活动题库；可取消，或另存为新题库。",
+                        $"IDs are already used by active bank(s) ({activeList}) with different content. Active banks will not be deleted. Cancel or save as a new bank.",
+                        $"ID は有効な問題集（{activeList}）で使用中で内容が異なります。有効な問題集は削除されません。キャンセルするか、新しい問題集として保存してください。");
+                    break;
+                case ImportConflictKind.ActiveAndTrash:
+                    conflictHeading.Text = L("同时与活动题库和回收站冲突", "Conflicts with both active banks and the recycle bin", "有効な問題集とごみ箱の両方と競合しています");
+                    conflictDetail.Text = L($"标识同时被活动题库（{activeList}）与回收站占用。为防误删活动题库，不支持一键删除；可取消，或另存为新题库。",
+                        $"IDs are used by both active bank(s) ({activeList}) and the recycle bin. One-click deletion is disabled to protect active banks. Cancel or save as a new bank.",
+                        $"ID が有効な問題集（{activeList}）とごみ箱の両方で使用されています。有効な問題集を保護するためワンクリック削除はできません。キャンセルするか、新しい問題集として保存してください。");
+                    var bothSummary = FormatBatches(info.TrashBatches);
+                    if (bothSummary.Length > 0) { conflictTarget.Text = bothSummary; conflictTarget.Visibility = Visibility.Visible; }
+                    break;
+                case ImportConflictKind.TrashSameNameBank when info.PurgeTarget is { } target:
+                    var location = string.IsNullOrWhiteSpace(target.GroupTitle)
+                        ? UiStrings.Text("根目录")
+                        : UiStrings.Text("根目录") + " / " + target.GroupTitle;
+                    var deletedTime = target.DeletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                    conflictHeading.Text = L("与回收站中的同名题库冲突", "Conflicts with a same-name bank in the recycle bin", "ごみ箱内の同名問題集と競合しています");
+                    conflictDetail.Text = L("标识仅被回收站中的以下同名题库占用。可一键永久删除该回收站项（不可恢复）并继续按原标识导入，也可取消（到回收站恢复）或另存为新题库。",
+                        "IDs are only held by the matching bank below in the recycle bin. You can permanently delete this recycle bin entry (cannot be undone) and continue importing with the original IDs, or cancel / save as a new bank.",
+                        "ID はごみ箱内の以下の同名問題集のみで使用されています。このごみ箱項目を完全削除（復元不可）して元の ID でインポートを続けるか、キャンセルまたは新しい問題集として保存できます。");
+                    conflictTarget.Text = L(
+                        $"目标题库：{target.Title}　｜　原位置：{location}\n删除时间：{deletedTime}　｜　范围：章节 {target.ChapterCount} · 题目 {target.QuestionCount}\n题库标识：{target.BankId}",
+                        $"Target bank: {target.Title}  |  Original location: {location}\nDeleted: {deletedTime}  |  Scope: Chapters {target.ChapterCount} · Questions {target.QuestionCount}\nBank ID: {target.BankId}",
+                        $"対象の問題集：{target.Title}　｜　元の場所：{location}\n削除日時：{deletedTime}　｜　範囲：章 {target.ChapterCount} · 問題 {target.QuestionCount}\n問題集 ID：{target.BankId}");
+                    conflictTarget.Visibility = Visibility.Visible;
+                    break;
+                default:
+                    conflictHeading.Text = L("与回收站冲突（存在歧义，不支持一键删除）", "Ambiguous recycle bin conflict (one-click delete disabled)", "ごみ箱と競合しています（特定できないためワンクリック削除不可）");
+                    conflictDetail.Text = AmbiguityText(info.AmbiguityReason);
+                    var batchSummary = FormatBatches(info.TrashBatches);
+                    if (batchSummary.Length > 0) { conflictTarget.Text = batchSummary; conflictTarget.Visibility = Visibility.Visible; }
+                    break;
+            }
+            SetBusy(busy);
+        }
+
+        async Task RefreshConflictAsync()
+        {
+            try
+            {
+                var inspected = await _services.Import.InspectConflictAsync(p.StageId, p.Revision);
+                if (inspected.IsSuccess) ApplyConflict(inspected.Data!);
+                else ApplyConflict(new ImportConflictInfo(ImportConflictKind.TrashAmbiguous, 0, [], null, []));
+            }
+            catch (Exception ex) when (IsCatalogAccessFailure(ex))
+            {
+                ApplyConflict(new ImportConflictInfo(ImportConflictKind.TrashAmbiguous, 0, [], null, []));
+            }
         }
 
         window.Closing += async (_, e) =>
@@ -1109,7 +1132,6 @@ public partial class MainWindow
             if (allowClose) return;
             e.Cancel = true;
             if (busy) return;
-            ClearImportPreviewMotion();
             SetBusy(true);
 
             // Give WPF time to finish the initial Closing event before trying again.
@@ -1135,17 +1157,29 @@ public partial class MainWindow
         {
             if (e.Key != Key.Escape) return;
             e.Handled = true;
+            if (confirmingPurge && !busy)
+            {
+                confirmingPurge = false;
+                purgeConfirmPanel.Visibility = Visibility.Collapsed;
+                SetBusy(false);
+                cancel.Focus();
+                return;
+            }
             window.Close();
         };
         cancel.Click += (_, _) => window.Close();
-        async Task CommitAsync(ImportMode mode, Button button)
+
+        async Task CommitAsync(ImportMode mode, Button button, string? trashBatchId = null, long? expectedCatalogRevision = null)
         {
             if (busy || !button.IsEnabled) return;
-            ClearImportPreviewMotion();
             SetBusy(true);
             var warnings = p.Issues.Where(x => x.Severity == ErrorSeverity.Warning).Select(x => x.Id).ToArray();
             Result<ImportReceipt> result;
-            try { result = await _services.Import.CommitAsync(p.StageId, p.Revision, new ImportCommitAction(mode, warnings)); }
+            try
+            {
+                result = await _services.Import.CommitAsync(p.StageId, p.Revision,
+                    new ImportCommitAction(mode, warnings, trashBatchId, expectedCatalogRevision));
+            }
             catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
             {
                 result = Result<ImportReceipt>.Fail("无法确认导入", ex.Message, p.StageId);
@@ -1154,8 +1188,15 @@ public partial class MainWindow
             {
                 if (mode == ImportMode.Create && result.Error!.Code == "IMPORT_CONFLICT")
                 {
-                    conflict.Visibility = clone.Visibility = Visibility.Visible;
-                    confirm.Visibility = Visibility.Collapsed;
+                    await RefreshConflictAsync();
+                    SetBusy(false);
+                    cancel.Focus();
+                    return;
+                }
+                if (mode == ImportMode.PurgeTrashAndCreate && result.Error!.Code is "STALE_VERSION" or "IMPORT_CONFLICT")
+                {
+                    await RefreshConflictAsync();
+                    ShowError(result.Error!, window);
                     SetBusy(false);
                     cancel.Focus();
                     return;
@@ -1166,38 +1207,59 @@ public partial class MainWindow
                 return;
             }
 
-            committed(result.Data!);
+            committed(result.Data!, mode == ImportMode.PurgeTrashAndCreate);
             allowClose = true;
             window.Close();
         }
+
         confirm.Click += async (_, _) => await CommitAsync(ImportMode.Create, confirm);
         clone.Click += async (_, _) => await CommitAsync(ImportMode.Clone, clone);
+        purgeImport.PreviewMouseLeftButtonDown += (_, e) => { if (e.ClickCount > 1) e.Handled = true; };
+        purgeConfirmExecute.PreviewMouseLeftButtonDown += (_, e) => { if (e.ClickCount > 1) e.Handled = true; };
+        purgeImport.Click += (_, _) =>
+        {
+            if (busy || !purgeImport.IsEnabled || currentConflict.PurgeTarget is not { } target) return;
+            var deletedTime = target.DeletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            purgeConfirmText.Text = L(
+                $"确认永久删除回收站同名题库「{target.Title}」（删除于 {deletedTime}，章节 {target.ChapterCount} · 题目 {target.QuestionCount}）并继续导入？此操作不可撤销；外部源文件及已有存档、错题、收藏和统计不受影响。",
+                $"Permanently delete recycle bin bank \"{target.Title}\" (deleted {deletedTime}, {target.ChapterCount} chapters, {target.QuestionCount} questions) and continue importing? This cannot be undone. External source files, saves, mistakes, favorites and statistics remain untouched.",
+                $"ごみ箱の同名問題集「{target.Title}」（削除日時 {deletedTime}、章 {target.ChapterCount} · 問題 {target.QuestionCount}）を完全削除してインポートを続けますか？この操作は取り消せません。外部ファイル・履歴・間違いノート・お気に入り・統計には影響しません。");
+            confirmingPurge = true;
+            purgeConfirmPanel.Visibility = Visibility.Visible;
+            SetBusy(false);
+            purgeBack.Focus();
+        };
+        purgeBack.Click += (_, _) =>
+        {
+            if (busy) return;
+            confirmingPurge = false;
+            purgeConfirmPanel.Visibility = Visibility.Collapsed;
+            SetBusy(false);
+            cancel.Focus();
+        };
+        purgeConfirmExecute.Click += async (_, _) =>
+        {
+            if (currentConflict.PurgeTarget is not { } target) return;
+            await CommitAsync(ImportMode.PurgeTrashAndCreate, purgeConfirmExecute, target.BatchId, currentConflict.CatalogRevision);
+        };
+
         buttons.Children.Add(cancel);
         buttons.Children.Add(confirm);
         buttons.Children.Add(clone);
-        Grid.SetRow(conflict, 1);
+        buttons.Children.Add(purgeImport);
+        Grid.SetRow(conflictBox, 1);
         Grid.SetRow(buttons, 2);
-        var motion = dragged && CanPlayImportMotion ? CreateImportLightSheets(closing: false) : null;
         root.Children.Add(new ScrollViewer
         {
-            Content = BuildImportPreviewBody(p, motion), Focusable = false,
+            Content = BuildImportPreviewBody(p), Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
-        root.Children.Add(conflict);
+        root.Children.Add(conflictBox);
         root.Children.Add(buttons);
         window.Content = root;
+        ApplyConflict(currentConflict);
         window.Loaded += (_, _) => cancel.Focus();
-        if (motion is not null)
-        {
-            window.Loaded += (_, _) =>
-            {
-                if (!CanPlayImportMotion) return;
-                _importPreviewMotion = motion;
-                motion.Play(TimeSpan.FromMilliseconds(330));
-            };
-            window.Closed += (_, _) => ClearImportPreviewMotion();
-        }
         return window;
     }
 
@@ -1205,33 +1267,9 @@ public partial class MainWindow
         ? UiStrings.Text("已有相同题库，本次未新增题目。")
         : $"已导入 {receipt.QuestionCount} 道题。";
 
-    private StackPanel BuildImportPreviewBody(ImportPreview p, ImportLightSheets? motion)
+    private StackPanel BuildImportPreviewBody(ImportPreview p)
     {
-        var body = new StackPanel();
-        var title = new TextBlock
-        {
-            Text = p.CandidateBank.Title, FontSize = 24, FontWeight = FontWeights.Bold,
-            TextWrapping = motion is null ? TextWrapping.NoWrap : TextWrapping.Wrap
-        };
-        var summary = new TextBlock
-        {
-            Text = $"章节 {p.Chapters.Count} · 题目 {p.Questions.Count} · 资源 {p.Assets.Count}",
-            Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 0, 12)
-        };
-        var heading = new StackPanel();
-        heading.Children.Add(title);
-        heading.Children.Add(summary);
-        if (motion is null) body.Children.Add(heading);
-        else
-        {
-            var header = new DockPanel();
-            motion.Margin = new Thickness(12, 0, 8, 0);
-            motion.VerticalAlignment = VerticalAlignment.Top;
-            DockPanel.SetDock(motion, Dock.Right);
-            header.Children.Add(motion);
-            header.Children.Add(heading);
-            body.Children.Add(header);
-        }
+        var body = new StackPanel(); body.Children.Add(new TextBlock { Text = p.CandidateBank.Title, FontSize = 24, FontWeight = FontWeights.Bold }); body.Children.Add(new TextBlock { Text = $"章节 {p.Chapters.Count} · 题目 {p.Questions.Count} · 资源 {p.Assets.Count}", Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 5, 0, 12) });
         foreach (var issue in p.Issues)
         {
             var message = FeedbackText($"{issue.Severity} · {issue.Location ?? UiStrings.Text("文件")} · {issue.Message}", topMargin: 4);

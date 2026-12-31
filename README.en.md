@@ -4,9 +4,9 @@
 
 Arisa Quiz is an offline quiz app for Windows. Import your own question banks, practice by chapter, and resume a saved session at any time. Your questions and practice history stay on your device.
 
-## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc25-title/Arisa-Quiz-v1-rc25-title-win-x64.zip)
+## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc26/Arisa-Quiz-v1-rc26-win-x64.zip)
 
-RC25 · 74.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc25-title)
+RC26 · 70.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc26)
 
 Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **`QuizApp.exe`**. Keep the other files in the folder. The .NET desktop runtime is included.
 
@@ -18,11 +18,17 @@ Right-click the ZIP and choose **Extract All**. Open the extracted folder and do
 
 The sample covers five question types — single choice, multiple choice, one or more correct choices, fill in the blank, and short answer. For short answers, use the reference answer and scoring criteria to grade your response.
 
-## Review mistakes
+## Recycle bin and import conflicts
 
-Save individual questions as you go, or open a session in **Archives** and select **Save all mistakes** to collect every question you missed in that session.
+In **Question banks → Recycle bin**, you can restore deleted batches, permanently delete individual batches, or empty the catalog recycle bin after reviewing the exact scope and irreversible confirmation.
 
-Star questions you got right but want to revisit. Your starred questions appear together across sessions.
+When importing a `.quizbank.json` file encounters an ID conflict, the import preview distinguishes active bank conflicts from recycle bin conflicts. If the ID only collides unambiguously with a single same-name whole bank in the recycle bin, you can review the exact target and permanently delete that recycle bin entry while continuing the original import in one step. Active or ambiguous conflicts stay protected with **Cancel** and **Save as a new bank**.
+
+## Archives and review mistakes
+
+**Archives** supports custom categories, sorting, and an archive trash. Save individual questions as you go, or open a session in **Archives** and select **Save all mistakes** to collect every question you missed in that session.
+
+The **Mistake notebook** organizes mistakes in an explorer-style tree by group, bank, chapter, and subchapter, with one-click mistake practice across folders. After a mistake practice round, you can manually remove correctly answered mistakes with undo support. Star questions you got right but want to revisit so they appear together across sessions.
 
 ## Create a question bank
 

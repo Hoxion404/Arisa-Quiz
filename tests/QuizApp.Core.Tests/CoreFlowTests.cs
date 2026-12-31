@@ -111,17 +111,38 @@ public sealed class CoreFlowTests
   }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
  }
 
+ static void CreateSyntheticLegacyV1Catalog(string dbPath,string fixturePath)
+ {
+  var fixture=JsonNode.Parse(File.ReadAllText(fixturePath,System.Text.Encoding.UTF8))!.AsObject();
+  var bankId=fixture["bank"]!["id"]!.GetValue<string>();
+  using var db=new SqliteConnection($"Data Source={dbPath};Pooling=False");
+  db.Open();
+  using var cmd=db.CreateCommand();
+  cmd.CommandText="""
+   CREATE TABLE banks(id TEXT PRIMARY KEY,body TEXT NOT NULL);
+   CREATE TABLE receipts(id TEXT PRIMARY KEY,body TEXT NOT NULL);
+   CREATE TABLE favorites(question_id TEXT PRIMARY KEY,body TEXT NOT NULL);
+   CREATE TABLE wrong_details(session_id TEXT NOT NULL,question_id TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(session_id,question_id));
+   CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL);
+   INSERT INTO banks(id,body) VALUES($id,$body);
+   PRAGMA user_version=1;
+   """;
+  cmd.Parameters.AddWithValue("$id",bankId);
+  cmd.Parameters.AddWithValue("$body",fixture.ToJsonString());
+  cmd.ExecuteNonQuery();
+ }
+
  [Fact]
  public void CatalogStartupRejectsMissingV1AndV2ColumnsWithoutAdvancingTheV1Database()
  {
   static string[] Columns(SqliteConnection db){using var command=db.CreateCommand();command.CommandText="PRAGMA table_info(\"banks\")";using var reader=command.ExecuteReader();var values=new List<string>();while(reader.Read())values.Add(reader.GetString(1));return values.ToArray();}
-  var root=Path.Combine(Path.GetTempPath(),"QuizApp.Core.Tests",Guid.NewGuid().ToString("N"));var source=Path.Combine(ProjectRoot,"tmp","walkthrough-data","catalog.sqlite");var v1Root=Path.Combine(root,"missing-column-v1");var v2Root=Path.Combine(root,"missing-column-v2");
+  var root=Path.Combine(Path.GetTempPath(),"QuizApp.Core.Tests",Guid.NewGuid().ToString("N"));var fixturePath=Path.Combine(ProjectRoot,"fixtures","五种题型合成样本.quizbank.json");var v1Root=Path.Combine(root,"missing-column-v1");var v2Root=Path.Combine(root,"missing-column-v2");
   try{
-   Directory.CreateDirectory(v1Root);var v1=Path.Combine(v1Root,"catalog.sqlite");File.Copy(source,v1);using(var db=new SqliteConnection($"Data Source={v1};Pooling=False")){db.Open();using var command=db.CreateCommand();command.CommandText="ALTER TABLE banks RENAME COLUMN body TO legacy;PRAGMA user_version=1";command.ExecuteNonQuery();}
+   Directory.CreateDirectory(v1Root);var v1=Path.Combine(v1Root,"catalog.sqlite");CreateSyntheticLegacyV1Catalog(v1,fixturePath);using(var db=new SqliteConnection($"Data Source={v1};Pooling=False")){db.Open();using var command=db.CreateCommand();command.CommandText="ALTER TABLE banks RENAME COLUMN body TO legacy;PRAGMA user_version=1";command.ExecuteNonQuery();}
    var v1Hash=System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(v1));var v1Error=Assert.Throws<InvalidDataException>(()=>{using var rejected=QuizApplication.Open(v1Root);});Assert.Contains("banks",v1Error.Message);Assert.Equal(v1Hash,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(v1)));using(new FileStream(Path.Combine(v1Root,".writer.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){}
    using(var db=new SqliteConnection($"Data Source={v1};Mode=ReadOnly;Pooling=False")){db.Open();using var version=db.CreateCommand();version.CommandText="PRAGMA user_version";Assert.Equal(1,Convert.ToInt32(version.ExecuteScalar()));Assert.Contains("legacy",Columns(db));Assert.DoesNotContain("body",Columns(db));}
    var backup=Assert.Single(Directory.GetFiles(v1Root,"catalog.sqlite.v1-*.bak"));using(var db=new SqliteConnection($"Data Source={backup};Mode=ReadOnly;Pooling=False")){db.Open();using var version=db.CreateCommand();version.CommandText="PRAGMA user_version";Assert.Equal(1,Convert.ToInt32(version.ExecuteScalar()));Assert.Contains("legacy",Columns(db));}
-   Directory.CreateDirectory(v2Root);var v2=Path.Combine(v2Root,"catalog.sqlite");File.Copy(source,v2);using(var db=new SqliteConnection($"Data Source={v2};Pooling=False")){db.Open();using var command=db.CreateCommand();command.CommandText="ALTER TABLE banks RENAME COLUMN body TO legacy;PRAGMA user_version=2";command.ExecuteNonQuery();}
+   Directory.CreateDirectory(v2Root);var v2=Path.Combine(v2Root,"catalog.sqlite");CreateSyntheticLegacyV1Catalog(v2,fixturePath);using(var db=new SqliteConnection($"Data Source={v2};Pooling=False")){db.Open();using var command=db.CreateCommand();command.CommandText="ALTER TABLE banks RENAME COLUMN body TO legacy;PRAGMA user_version=2";command.ExecuteNonQuery();}
    var v2Hash=System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(v2));var v2Error=Assert.Throws<InvalidDataException>(()=>{using var rejected=QuizApplication.Open(v2Root);});Assert.Contains("banks",v2Error.Message);Assert.Equal(v2Hash,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(v2)));Assert.Empty(Directory.GetFiles(v2Root,"catalog.sqlite.v1-*.bak"));
   }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
  }
@@ -130,9 +151,9 @@ public sealed class CoreFlowTests
  public async Task LegacyV1ReimportNormalizesOmittedNullFieldsAndRejectsChangedModels()
  {
   static JsonNode? Property(JsonNode? node,string name)=>node is JsonObject obj?obj.FirstOrDefault(x=>string.Equals(x.Key,name,StringComparison.OrdinalIgnoreCase)).Value:null;
-  var root=Path.Combine(Path.GetTempPath(),"QuizApp.Core.Tests",Guid.NewGuid().ToString("N"));var sourceCatalog=Path.Combine(ProjectRoot,"tmp","walkthrough-data","catalog.sqlite");var catalog=Path.Combine(root,"catalog.sqlite");var fixturePath=Path.Combine(ProjectRoot,"fixtures","五种题型合成样本.quizbank.json");var fixture=JsonNode.Parse(File.ReadAllText(fixturePath,System.Text.Encoding.UTF8))!;var bankId=fixture["bank"]!["id"]!.GetValue<string>();QuizServices? app=null;
+  var root=Path.Combine(Path.GetTempPath(),"QuizApp.Core.Tests",Guid.NewGuid().ToString("N"));var catalog=Path.Combine(root,"catalog.sqlite");var fixturePath=Path.Combine(ProjectRoot,"fixtures","五种题型合成样本.quizbank.json");var fixture=JsonNode.Parse(File.ReadAllText(fixturePath,System.Text.Encoding.UTF8))!;var bankId=fixture["bank"]!["id"]!.GetValue<string>();QuizServices? app=null;
   try{
-   Directory.CreateDirectory(root);File.Copy(sourceCatalog,catalog);using(var db=new SqliteConnection($"Data Source={catalog};Mode=ReadOnly;Pooling=False")){db.Open();using var q=db.CreateCommand();q.CommandText="PRAGMA user_version";Assert.Equal(1,Convert.ToInt32(q.ExecuteScalar()));q.CommandText="SELECT body FROM banks WHERE id=$id";q.Parameters.AddWithValue("$id",bankId);var legacyBody=q.ExecuteScalar() as string;Assert.NotNull(legacyBody);var legacy=JsonNode.Parse(legacyBody!)!;var question=Property(legacy,"questions")!.AsArray().Single(x=>Property(x,"id")!.GetValue<string>()==Property(fixture["questions"]!.AsArray()[0],"id")!.GetValue<string>());var option=Property(question,"options")!.AsArray()[0]!.AsObject();Assert.False(option.ContainsKey("media"));Assert.False(option.ContainsKey("Media"));}
+   Directory.CreateDirectory(root);CreateSyntheticLegacyV1Catalog(catalog,fixturePath);using(var db=new SqliteConnection($"Data Source={catalog};Mode=ReadOnly;Pooling=False")){db.Open();using var q=db.CreateCommand();q.CommandText="PRAGMA user_version";Assert.Equal(1,Convert.ToInt32(q.ExecuteScalar()));q.CommandText="SELECT body FROM banks WHERE id=$id";q.Parameters.AddWithValue("$id",bankId);var legacyBody=q.ExecuteScalar() as string;Assert.NotNull(legacyBody);var legacy=JsonNode.Parse(legacyBody!)!;var question=Property(legacy,"questions")!.AsArray().Single(x=>Property(x,"id")!.GetValue<string>()==Property(fixture["questions"]!.AsArray()[0],"id")!.GetValue<string>());var option=Property(question,"options")!.AsArray()[0]!.AsObject();Assert.False(option.ContainsKey("media"));Assert.False(option.ContainsKey("Media"));}
    app=QuizApplication.Open(root);var initialCount=(await app.Library.ListTreeAsync()).Data!.Banks.Count;var preview=await app.Import.StageAsync([new(fixturePath)],new());Assert.True(preview.IsSuccess,preview.Error?.Message);Assert.True(preview.Data!.CanCommit);var committed=await app.Import.CommitAsync(preview.Data.StageId,preview.Data.Revision,new(ImportMode.Create));Assert.True(committed.IsSuccess,committed.Error?.Message);Assert.True(committed.Data!.AlreadyCommitted);var firstRetry=await app.Import.CommitAsync(preview.Data.StageId,preview.Data.Revision,new(ImportMode.Create));Assert.True(firstRetry.IsSuccess,firstRetry.Error?.Message);Assert.True(firstRetry.Data!.AlreadyCommitted);
    app.Dispose();app=QuizApplication.Open(root);var recoveredRetry=await app.Import.CommitAsync(preview.Data.StageId,preview.Data.Revision,new(ImportMode.Create));Assert.True(recoveredRetry.IsSuccess,recoveredRetry.Error?.Message);Assert.True(recoveredRetry.Data!.AlreadyCommitted);var restaged=await app.Import.StageAsync([new(fixturePath)],new());Assert.True(restaged.IsSuccess,restaged.Error?.Message);var restagedCommit=await app.Import.CommitAsync(restaged.Data!.StageId,restaged.Data.Revision,new(ImportMode.Create));Assert.True(restagedCommit.IsSuccess,restagedCommit.Error?.Message);Assert.True(restagedCommit.Data!.AlreadyCommitted);Assert.Equal(initialCount,(await app.Library.ListTreeAsync()).Data!.Banks.Count);
    var replacementBytes=File.ReadAllBytes(Path.Combine(ProjectRoot,"tests","fixtures","synthetic","images","shape-replacement.png"));var replacementAsset=new AssetDto(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(replacementBytes)),"image/png",Convert.ToBase64String(replacementBytes));var replacementNode=new JsonObject{{"id",replacementAsset.Id},{"mimeType",replacementAsset.MimeType},{"dataBase64",replacementAsset.DataBase64}};var expandedFixture=JsonNode.Parse(File.ReadAllText(fixturePath,System.Text.Encoding.UTF8))!.AsObject();Property(expandedFixture,"assets")!.AsArray().Add(replacementNode.DeepClone());using(var db=new SqliteConnection($"Data Source={catalog};Pooling=False")){db.Open();using var q=db.CreateCommand();q.CommandText="SELECT body FROM banks WHERE id=$id";q.Parameters.AddWithValue("$id",bankId);var storedBody=(string)q.ExecuteScalar()!;var storedNode=JsonNode.Parse(storedBody)!;Property(storedNode,"assets")!.AsArray().Add(replacementNode.DeepClone());q.CommandText="UPDATE banks SET body=$body WHERE id=$id";q.Parameters.AddWithValue("$body",storedNode.ToJsonString());Assert.Equal(1,q.ExecuteNonQuery());}
