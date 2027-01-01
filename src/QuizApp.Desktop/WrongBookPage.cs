@@ -21,7 +21,10 @@ public partial class MainWindow
                 $"{book.Unavailable} 件は再練習できません。元の記録は残っています。")));
         if (rows.Count == 0)
         {
-            if (book.Unavailable == 0) page.Children.Add(Notice(UiStrings.Text("错题本还是空的"), UiStrings.Text("到存档中选择“整轮错题入本”。"), "empty"));
+            if (book.Unavailable == 0) page.Children.Add(Notice(UiStrings.Text("错题本还是空的"),
+                L("可在练习中点击“加入错题本”，或在存档中选择“整轮错题入本”。",
+                    "Use “Add to mistake notebook” during practice, or “Save all mistakes” in Archives.",
+                    "練習中に「間違いノートに追加」を押すか、練習履歴で「間違いをまとめて保存」を選んでください。"), "empty"));
             return page;
         }
         var favoritesResult = await _services.Records.ListFavoritesAsync(new PageRequest(500));
@@ -42,6 +45,46 @@ public partial class MainWindow
         var current = rows.ToArray();
         var select = new Button { Margin = buttonMargin };
         var reset = new Button { Content = L("清空选择","Clear selection","選択を解除"), Margin = buttonMargin };
+        var orderRow = new WrapPanel { Name = "WrongOrderPanel", Margin = new Thickness(0, 0, 0, 8) };
+        var orderLabel = new TextBlock
+        {
+            Text = L("练习顺序", "Practice order", "出題順"),
+            Foreground = (Brush)FindResource("MutedBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 4)
+        };
+        var (orderSegments, randomOrder) = Segments(
+            L("原顺序", "Original order", "元の順序"),
+            L("乱序", "Shuffled", "シャッフル"));
+        var sequentialOrder = (RadioButton)orderSegments.Children[0];
+        sequentialOrder.Name = "WrongOrderSequential";
+        randomOrder.Name = "WrongOrderRandom";
+        AutomationProperties.SetName(sequentialOrder, L("原顺序（按题库目录、章节和题目原序）", "Original order (bank, chapter, and question order)", "元の順序（問題集・章・問題の順）"));
+        AutomationProperties.SetName(randomOrder, L("乱序（只打乱本轮题序，不变选项）", "Shuffled (shuffles question order only, keeps option order)", "シャッフル（出題順のみランダム、選択肢順は維持）"));
+        sequentialOrder.ToolTip = L("按题库目录、章节和题目原序出题", "Follows bank directory, chapter, and question order", "問題集・章・問題の元の順で出題");
+        randomOrder.ToolTip = L("只打乱本轮题序，不变选项，续练保持", "Shuffles question order only; options stay fixed and resume keeps the order", "出題順のみシャッフルし、選択肢順と再開時の順序は維持");
+        var orderHint = new TextBlock
+        {
+            Name = "WrongOrderHint",
+            Foreground = (Brush)FindResource("MutedBrush"),
+            FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(8, 0, 0, 4)
+        };
+        void UpdateOrderHint()
+        {
+            orderHint.Text = randomOrder.IsChecked == true
+                ? L("只打乱本轮题序，不变选项，续练保持", "Shuffles question order only; options stay fixed on resume", "出題順のみシャッフル（選択肢順維持・再開時も保持）")
+                : L("按题库目录、章节和题目原序", "Bank directory, chapter, and question order", "問題集・章・問題の元の順");
+        }
+        sequentialOrder.Checked += (_, _) => UpdateOrderHint();
+        randomOrder.Checked += (_, _) => UpdateOrderHint();
+        UpdateOrderHint();
+        orderRow.Children.Add(orderLabel);
+        orderRow.Children.Add(orderSegments);
+        orderRow.Children.Add(orderHint);
+
         var start = ActionButton(L("所选错题练一遍","Practice selected once","選択した問題を一周"), async (_, _) =>
         {
             if (picked.Count == 0 || !_practiceTransitionGate.Wait(0)) return;
@@ -50,8 +93,9 @@ public partial class MainWindow
             {
                 if (_closeAttemptRunning || _page != "错题本") return;
                 var selected = rows.Where(x => picked.Contains(x.Key)).Select(x => x.Key).ToArray();
+                var orderMode = randomOrder.IsChecked == true ? OrderMode.Random : OrderMode.Sequential;
                 var round = await _services.Practice.StartWrongAsync(Guid.NewGuid().ToString(),selected,
-                    L("错题专练","Mistake review","間違いの復習"));
+                    L("错题专练","Mistake review","間違いの復習"), orderMode);
                 if (!round.IsSuccess)
                 {
                     if (round.Error?.Code == "STALE_WRONG")
@@ -78,6 +122,7 @@ public partial class MainWindow
         controls.Children.Add(reset);
         controls.Children.Add(start);
         results.Children.Add(location);
+        results.Children.Add(orderRow);
         results.Children.Add(controls);
         results.Children.Add(status);
         var scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -132,8 +177,12 @@ public partial class MainWindow
                 UpdateCount();
             };
             card.Children.Add(pick);
-            var count = row.History.Count;
-            var history = L($"{count} 次错题记录",$"Mistakes: {count}",$"間違い {count} 回");
+            var mistakes = row.MistakeCount;
+            var history = row.IsManuallyAdded
+                ? (mistakes == 0
+                    ? L("手动加入 · 0 次答错", "Added manually · 0 mistakes", "手動追加 · 不正解 0 回")
+                    : L($"{mistakes} 次错题记录 · 含手动加入", $"Mistakes: {mistakes} · Added manually", $"間違い {mistakes} 回 · 手動追加あり"))
+                : L($"{mistakes} 次错题记录", $"Mistakes: {mistakes}", $"間違い {mistakes} 回");
             card.Children.Add(FeedbackText($"{labels[row.Key]} · {TypeText(d.Snapshot.Type)} · {history}"));
             var favorite = new Button { Content = favoriteIds.Contains(d.QuestionId) ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
             favorite.Click += async (_, _) => { var isFavorite = !favoriteIds.Contains(d.QuestionId); var changed = await _services.Records.SetFavoriteAsync(d.QuestionId, isFavorite, new FavoriteSource(FavoriteSourceKind.Session, d.SessionId)); if (!changed.IsSuccess) ShowError(changed.Error!); else { if (isFavorite) favoriteIds.Add(d.QuestionId); else favoriteIds.Remove(d.QuestionId); favorite.Content = isFavorite ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"); } }; card.Children.Add(favorite);
@@ -145,11 +194,13 @@ public partial class MainWindow
                 foreach (var attempt in attempts)
                 {
                     var box = NewCard(detailPanel, inset: true);
-                    box.Children.Add(SectionLabel($"{attempt.SessionTitle ?? attempt.SessionId} · {attempt.AddedUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {L("版本","Revision","版")} {attempt.RevisionId}"));
+                    var prefix = attempt.IsManual ? L("手动加入", "Added manually", "手動追加") + " · " : "";
+                    box.Children.Add(SectionLabel($"{prefix}{attempt.SessionTitle ?? attempt.SessionId} · {attempt.AddedUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {L("版本","Revision","版")} {attempt.RevisionId}"));
                     var saved = attempt.Snapshot;
                     var prompt = new PromptView(saved.Id, saved.RevisionId, saved.Type, saved.Stem,
                         saved.Options, saved.StemMedia ?? [], [], attempt.Assets);
-                    var feedback = new FeedbackView(AnswerState.Graded,
+                    var manualUngraded = attempt.IsManual && attempt.IsCorrect is null;
+                    var feedback = new FeedbackView(manualUngraded ? AnswerState.Unanswered : AnswerState.Graded,
                         attempt.IsCorrect, saved.Answer, saved.Explanation, saved.ExplanationMedia ?? [], []);
                     AddPrompt(box, prompt);
                     AddReadOnlyOptions(box, prompt, attempt.SubmittedAnswer, feedback);
@@ -161,10 +212,10 @@ public partial class MainWindow
                             stored.Prompt.QuestionId == attempt.QuestionId && stored.Prompt.RevisionId == attempt.RevisionId)
                         {
                             feedback = feedback with { MetPointIds = review.MetPointIds };
-                            showReviewedPoints = true;
+                            showReviewedPoints = review.State == AnswerState.Graded;
                         }
                     }
-                    AddFeedback(box, prompt, feedback, attempt.SubmittedAnswer, showReviewedPoints);
+                    AddFeedback(box, prompt, feedback, attempt.SubmittedAnswer, showReviewedPoints, showVerdict: !manualUngraded);
                 }
             };
 

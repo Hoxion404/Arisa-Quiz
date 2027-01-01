@@ -4,9 +4,9 @@
 
 Arisa Quiz is an offline quiz app for Windows. Import your own question banks, practice by chapter, and resume a saved session at any time. Your questions and practice history stay on your device.
 
-## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc26/Arisa-Quiz-v1-rc26-win-x64.zip)
+## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc27/Arisa-Quiz-v1-rc27-win-x64.zip)
 
-RC26 · 70.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc26)
+RC27 · 70.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc27)
 
 Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **`QuizApp.exe`**. Keep the other files in the folder. The .NET desktop runtime is included.
 
@@ -28,7 +28,7 @@ When importing a `.quizbank.json` file encounters an ID conflict, the import pre
 
 **Archives** supports custom categories, sorting, and an archive trash. Save individual questions as you go, or open a session in **Archives** and select **Save all mistakes** to collect every question you missed in that session.
 
-The **Mistake notebook** organizes mistakes in an explorer-style tree by group, bank, chapter, and subchapter, with one-click mistake practice across folders. After a mistake practice round, you can manually remove correctly answered mistakes with undo support. Star questions you got right but want to revisit so they appear together across sessions.
+The **Mistake notebook** organizes mistakes in an explorer-style tree by group, bank, chapter, and subchapter, with one-click mistake practice across folders. After a mistake practice round, you can manually remove correctly answered mistakes with undo support. You can also add questions you answered correctly or skipped during practice or review. Adding a question does not affect your accuracy. Choose original or shuffled order before starting a round. Answer options stay in place, and resuming preserves the question order.
 
 ## Create a question bank
 

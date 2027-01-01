@@ -7,7 +7,7 @@ namespace QuizApp.Desktop;
 
 public partial class MainWindow
 {
-    private async Task<StackPanel> BuildWrongCleanupAsync(SessionView session)
+    private async Task<StackPanel> BuildWrongCleanupAsync(SessionView session, Func<Task>? onChanged = null)
     {
         var panel = new StackPanel { Name = "ReviewCleanup", Margin = new Thickness(0,8,0,10) };
         var tools = new WrapPanel();
@@ -48,6 +48,8 @@ public partial class MainWindow
                 Refresh(result.Data!);
                 if (action == WrongCleanupAction.Undo && result.Data!.Changed > 0)
                     status.Text = L("已撤销移除，错题已恢复。","Removal undone. Mistakes restored.","元に戻しました。");
+                if (result.Data!.Changed > 0 && onChanged is not null)
+                    await onChanged();
             }
             finally { panel.IsEnabled = true; _practiceTransitionGate.Release(); }
         }

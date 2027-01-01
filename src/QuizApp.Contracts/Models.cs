@@ -86,6 +86,8 @@ public sealed record WrongKey(string SessionId, string QuestionId, string Revisi
 public sealed record WrongQuestion(WrongKey Key, BankDto? Source, IReadOnlyList<WrongDetailDto> Attempts)
 {
  public IReadOnlyList<WrongDetailDto> History { get; init; } = Attempts;
+ public int MistakeCount => History.Count(x => !x.IsManual);
+ public bool IsManuallyAdded => Attempts.Any(x => x.IsManual);
  public bool Matches(string? bankId) => bankId == null || (Source?.Id ?? "") == bankId;
 }
 public enum WrongFolderKind { All, Group, Bank, Chapter, Direct, LostChapter, LostBank, Unknown }
@@ -96,6 +98,8 @@ public sealed record WrongDetailDto(string SessionId, string QuestionId, string 
 {
  public BankDto? SourceBank { get; init; }
  public IReadOnlyList<AssetDto>? Assets { get; init; }
+ public bool IsManual { get; init; }
+ public string? OriginId { get; init; }
 }
 public sealed record StatsFilter(DateOnly? From = null, DateOnly? To = null, string? BankId = null, IReadOnlyList<QuestionType>? Types = null);
 public sealed record StatsDto(int Sessions, int Answered, int Correct, int Wrong, int PendingSelfReview, int Skipped);
@@ -161,6 +165,7 @@ public interface IPracticeService {
  Task<Result<WrongCleanup>> CleanupWrongAsync(string sessionId, WrongCleanupAction action, CancellationToken cancellationToken = default);
  Task<Result<WrongBook>> GetWrongBookAsync(CancellationToken cancellationToken = default);
  Task<Result<SessionView>> StartWrongAsync(string operationId, IReadOnlyList<WrongKey> selected, string label, CancellationToken cancellationToken = default);
+ Task<Result<SessionView>> StartWrongAsync(string operationId, IReadOnlyList<WrongKey> selected, string label, OrderMode order, CancellationToken cancellationToken = default);
  Task<Result<IReadOnlyList<SessionView>>> ArchivesAsync(CancellationToken cancellationToken = default);
  Task<Result<bool>> ManageArchiveAsync(SessionView expected, ArchiveAction action, string? category = null);
  Task<Result<SessionView>> StartAsync(StartRequest request, CancellationToken cancellationToken = default);
@@ -173,6 +178,8 @@ public interface IPracticeService {
 }
 public interface IRecordService {
  Task<Result<WrongAddResult>> AddWrongAsync(string sessionId, IReadOnlyList<string>? questionIds = null, CancellationToken cancellationToken = default);
+ Task<Result<WrongAddResult>> AddManualWrongAsync(string sessionId, string questionId, CancellationToken cancellationToken = default);
+ Task<Result<IReadOnlySet<string>>> GetActiveWrongQuestionIdsAsync(CancellationToken cancellationToken = default);
  Task<Result<Page<WrongDetailDto>>> ListWrongAsync(PageRequest page, CancellationToken cancellationToken = default);
  Task<Result<FavoriteDto>> SetFavoriteAsync(string questionId, bool isFavorite, FavoriteSource source, CancellationToken cancellationToken = default);
  Task<Result<Page<FavoriteDto>>> ListFavoritesAsync(PageRequest page, CancellationToken cancellationToken = default);

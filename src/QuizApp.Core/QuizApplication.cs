@@ -350,23 +350,21 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
   }
 
   public Task<Result<WrongAddResult>> AddWrongAsync(string sessionId,IReadOnlyList<string>? questionIds=null,CancellationToken cancellationToken=default){
+   lock(gate){
    try{
-    var(m,xs)=Load(sessionId);var wrong=xs.Select((item,index)=>(item,index)).Where(x=>x.item.State==AnswerState.Graded&&x.item.Feedback?.IsCorrect==false&&(questionIds is null||questionIds.Contains(x.item.Question.Id))).ToArray();
+    var(m,xs)=Load(sessionId);
+    if(m.ExamDeadlineUtc!=null&&m.State!=nameof(SessionState.Finished))return Task.FromResult(E<WrongAddResult>("EXAM_IN_PROGRESS","模拟考交卷后才能加入错题本"));
+    var wrong=xs.Select((item,index)=>(item,index)).Where(x=>x.item.State==AnswerState.Graded&&x.item.Feedback?.IsCorrect==false&&(questionIds is null||questionIds.Contains(x.item.Question.Id))).ToArray();
     if(questionIds!=null&&questionIds.Any(id=>wrong.All(x=>x.item.Question.Id!=id)))return Task.FromResult(E<WrongAddResult>("VALIDATION_FAILED","所选题目不属于本轮错题"));
     using var c=OpenCatalog();using var tx=c.BeginTransaction();using var q=c.CreateCommand();q.Transaction=tx;var added=0;var distinctAdded=0;
     var hasRemoved = HasRemoved(c,tx);
+    var hasManual = HasManualWrong(c,tx);
     foreach(var (item,index) in wrong){
-     bool returning=false;
-     if(hasRemoved)
-     {
-      q.CommandText="SELECT 1 FROM wrong_details d WHERE question_id=$q AND "+VisibleWrong+" LIMIT 1";
-      q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);
-      returning=q.ExecuteScalar()==null;
-     }
-     q.CommandText="INSERT OR IGNORE INTO wrong_entries(question_id,body) VALUES($q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(item.Question));var inserted=q.ExecuteNonQuery();
+     var alreadyActive=IsQuestionActiveInWrongBook(c,tx,item.Question.Id,hasRemoved,hasManual);
+     q.CommandText="INSERT OR IGNORE INTO wrong_entries(question_id,body) VALUES($q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(item.Question));q.ExecuteNonQuery();
      q.CommandText="INSERT OR IGNORE INTO wrong_details(session_id,question_id,body) VALUES($s,$q,$b)";q.Parameters.Clear();q.Parameters.AddWithValue("$s",m.Id);q.Parameters.AddWithValue("$q",item.Question.Id);q.Parameters.AddWithValue("$b",S(new WrongDetailDto(m.Id,item.Question.Id,item.Question.RevisionId,DateTime.UtcNow,item.Question,item.Feedback?.IsCorrect,item.Draft,m.Title,index){Assets=item.Assets.ToArray(),SourceBank=item.FromWrongBook ? item.SourceBank : new BankDto(m.BankId,m.BankTitle??"")}));
      var detailAdded=q.ExecuteNonQuery();added+=detailAdded;
-     if(detailAdded==1 && (inserted==1 || returning))distinctAdded++;
+     if(detailAdded==1 && !alreadyActive)distinctAdded++;
     }
     tx.Commit();return Task.FromResult(Result<WrongAddResult>.Ok(new(distinctAdded,added)));
    }catch(FileNotFoundException){return Task.FromResult(E<WrongAddResult>("NOT_FOUND","存档不存在",sessionId));}
@@ -374,6 +372,7 @@ internal sealed partial class Services : ILibraryService,IImportService,IExportS
    catch(SqliteException e){return Task.FromResult(E<WrongAddResult>("SAVE_FAILED","错题写入失败："+e.Message,sessionId));}
     catch(IOException e){return Task.FromResult(E<WrongAddResult>("SAVE_FAILED","错题写入失败："+e.Message,sessionId));}
     catch(UnauthorizedAccessException e){return Task.FromResult(E<WrongAddResult>("SAVE_FAILED","错题写入失败："+e.Message,sessionId));}
+   }
   }
    public Task<Result<Page<WrongDetailDto>>> ListWrongAsync(PageRequest page,CancellationToken cancellationToken=default)=>ListWrongCoreAsync(page,cancellationToken);
  public Task<Result<FavoriteDto>> SetFavoriteAsync(string questionId,bool isFavorite,FavoriteSource source,CancellationToken cancellationToken=default)

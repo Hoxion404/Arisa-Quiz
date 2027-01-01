@@ -1,8 +1,8 @@
-Arisa Quiz · RC26 · Windows x64 源码构建说明
+Arisa Quiz · RC27 · Windows x64 源码构建说明
 
 使用 Windows x64、.NET SDK 10.0.404（见 global.json）与 PowerShell。在源码 ZIP 的全新解压目录执行。下文的 dotnet 可替换为本机安装的 dotnet.exe 路径。请只在解压副本执行，测试与发布分别使用对应的锁文件，仅在上一条命令成功后继续。
 
-一、合成数据核心测试（86 项）
+一、合成数据核心测试（92 项）
     $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = "false"
     Copy-Item -LiteralPath .\build\tests\QuizApp.Core.packages.lock.json -Destination .\src\QuizApp.Core\packages.lock.json -Force
     dotnet restore .\tests\QuizApp.Core.Tests\QuizApp.Core.Tests.csproj --locked-mode -p:NuGetAudit=false

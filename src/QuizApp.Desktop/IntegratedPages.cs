@@ -431,9 +431,14 @@ public partial class MainWindow
                 card.Children.Add(row);
             }
         }
-        card.Children.Add(await BuildFavoriteButtonAsync(prompt.QuestionId, sessionId));
-        if (item.Feedback?.IsCorrect == false)
-            card.Children.Add(BuildAddSingleWrongButton(sessionId, prompt.QuestionId));
+        var questionTools = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
+        questionTools.Children.Add(await BuildFavoriteButtonAsync(prompt.QuestionId, sessionId));
+        if (!examActive)
+        {
+            var (addWrongControl, _) = await BuildAddWrongControlAsync(sessionId, prompt.QuestionId);
+            questionTools.Children.Add(addWrongControl);
+        }
+        card.Children.Add(questionTools);
 
         var actions = new WrapPanel();
         if (item.Feedback is null && !examActive)
@@ -469,8 +474,9 @@ public partial class MainWindow
             $"Question {item.ItemIndex + 1} / {session.Total} · {completed} completed · {session.Correct} correct · {session.Wrong} wrong · {session.Skipped} skipped · {session.PendingSelfReview} pending",
             $"第 {item.ItemIndex + 1} 問 / {session.Total} · 完了 {completed} · 正解 {session.Correct} · 不正解 {session.Wrong} · スキップ {session.Skipped} · 自己採点待ち {session.PendingSelfReview}"));
         page.Children.Add(ProgressFor(session, item.ItemIndex));
+        Func<Task>? refreshAddWrong = null;
         if (session.IsWrongPractice && session.State == SessionState.Finished)
-            page.Children.Add(await BuildWrongCleanupAsync(session));
+            page.Children.Add(await BuildWrongCleanupAsync(session, () => refreshAddWrong?.Invoke() ?? Task.CompletedTask));
         var card = NewCard(page);
         AddPracticePrompt(card, prompt);
         AddReadOnlyOptions(card, prompt, item.Draft, item.Feedback);
@@ -495,9 +501,12 @@ public partial class MainWindow
                 card.Children.Add(FeedbackText(UiStrings.Text("保存的作答　") + SubmittedAnswerText(prompt, item.Draft), topMargin: 10));
         }
 
-        card.Children.Add(await BuildFavoriteButtonAsync(prompt.QuestionId, session.SessionId));
-        if (item.Feedback?.IsCorrect == false)
-            card.Children.Add(BuildAddSingleWrongButton(session.SessionId, prompt.QuestionId));
+        var questionTools = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
+        questionTools.Children.Add(await BuildFavoriteButtonAsync(prompt.QuestionId, session.SessionId));
+        var (addWrongControl, refreshWrongState) = await BuildAddWrongControlAsync(session.SessionId, prompt.QuestionId);
+        refreshAddWrong = refreshWrongState;
+        questionTools.Children.Add(addWrongControl);
+        card.Children.Add(questionTools);
 
         var actions = new WrapPanel();
         var previous = PracticeButton(UiStrings.Text("上一题"), async () => await BrowseHistoryAsync(-1, session.SessionId, item.ItemIndex)); previous.IsEnabled = item.ItemIndex > 0; actions.Children.Add(previous);
@@ -513,10 +522,10 @@ public partial class MainWindow
         try { favorites = await _services.Records.ListFavoritesAsync(new PageRequest(1000)); }
         catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
         {
-            return new Button { Content = UiStrings.Text("暂时无法读取收藏"), IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
+            return new Button { Name = "FavoriteQuestionButton", Content = UiStrings.Text("暂时无法读取收藏"), IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 6) };
         }
         var isFavorite = favorites.IsSuccess && favorites.Data!.Items.Any(x => x.QuestionId == questionId && x.IsFavorite);
-        var favorite = new Button { Content = isFavorite ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 15, 0, 0) };
+        var favorite = new Button { Name = "FavoriteQuestionButton", Content = isFavorite ? UiStrings.Text("★ 已收藏") : UiStrings.Text("☆ 收藏此题"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 6) };
         favorite.Click += async (_, _) =>
         {
             var result = await _services.Records.SetFavoriteAsync(questionId, !isFavorite, new FavoriteSource(FavoriteSourceKind.Session, sessionId));
@@ -526,16 +535,76 @@ public partial class MainWindow
         return favorite;
     }
 
-    private Button BuildAddSingleWrongButton(string sessionId, string questionId)
+    private async Task<(FrameworkElement Control, Func<Task> Refresh)> BuildAddWrongControlAsync(string sessionId, string questionId)
     {
-        var addWrong = new Button { Content = UiStrings.Text("将本题加入错题本"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 15, 0, 0) };
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 6) };
+        string AddedLabel() => L("✓ 已加入错题本", "✓ In mistake notebook", "✓ 間違いノートに追加済み");
+        string AddLabel() => L("加入错题本", "Add to mistake notebook", "間違いノートに追加");
+        var addWrong = new Button
+        {
+            Name = "AddWrongButton",
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        ToolTipService.SetShowOnDisabled(addWrong, true);
+        var status = new TextBlock
+        {
+            Name = "AddWrongStatus",
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
+            Foreground = (Brush)FindResource("SuccessBrush"),
+            Visibility = Visibility.Collapsed
+        };
+        AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+        var busy = false;
+
+        async Task RefreshAsync()
+        {
+            Result<IReadOnlySet<string>> activeWrong;
+            try { activeWrong = await _services.Records.GetActiveWrongQuestionIdsAsync(); }
+            catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                addWrong.Content = L("暂时无法读取错题本", "Mistakes unavailable", "間違いノートを読み込めません");
+                addWrong.IsEnabled = false;
+                addWrong.ToolTip = null;
+                status.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var inWrongBook = activeWrong.IsSuccess && activeWrong.Data!.Contains(questionId);
+            addWrong.Content = inWrongBook ? AddedLabel() : AddLabel();
+            addWrong.IsEnabled = !inWrongBook;
+            addWrong.ToolTip = inWrongBook
+                ? L("该题已在错题本中，不会重复加入。", "This question is already in the mistake notebook.", "この問題はすでに間違いノートに追加されています。")
+                : null;
+            AutomationProperties.SetName(addWrong, inWrongBook ? AddedLabel() : AddLabel());
+            if (!inWrongBook) status.Visibility = Visibility.Collapsed;
+        }
+
+        await RefreshAsync();
         addWrong.Click += async (_, _) =>
         {
-            var added = await _services.Records.AddWrongAsync(sessionId, [questionId]);
-            if (!added.IsSuccess) ShowError(added.Error!);
-            else ShowMessage($"新增 {added.Data!.NewQuestions} 道题，{added.Data.NewDetails} 条错题记录。", "已加入错题本");
+            if (busy || !addWrong.IsEnabled || _closeAttemptRunning) return;
+            busy = true;
+            addWrong.IsEnabled = false;
+            try
+            {
+                var added = await _services.Records.AddManualWrongAsync(sessionId, questionId);
+                if (!added.IsSuccess)
+                {
+                    addWrong.IsEnabled = true;
+                    ShowError(added.Error!);
+                    return;
+                }
+                addWrong.Content = AddedLabel();
+                addWrong.ToolTip = L("该题已在错题本中，不会重复加入。", "This question is already in the mistake notebook.", "この問題はすでに間違いノートに追加されています。");
+                AutomationProperties.SetName(addWrong, AddedLabel());
+                status.Text = L("已加入错题本", "Added to mistake notebook", "間違いノートに追加しました");
+                status.Visibility = Visibility.Visible;
+            }
+            finally { busy = false; }
         };
-        return addWrong;
+        panel.Children.Add(addWrong);
+        panel.Children.Add(status);
+        return (panel, RefreshAsync);
     }
 
     private async Task BrowseHistoryAsync(int delta, string sessionId, int itemIndex)

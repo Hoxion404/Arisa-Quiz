@@ -131,7 +131,7 @@ public partial class MainWindow
             else
             {
                 var open = new Button { Content = s.State == SessionState.Finished ? UiStrings.Text("查看结果") : UiStrings.Text("继续练习"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; open.Click += async (_, _) => await OpenSessionFromPageAsync(s.SessionId, "存档"); actions.Children.Add(open);
-                var wrong = new Button { Content = UiStrings.Text("整轮错题入本"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; wrong.Click += async (_, _) => { var a = await _services.Records.AddWrongAsync(s.SessionId); if (!a.IsSuccess) ShowError(a.Error!); else ShowMessage($"新增 {a.Data!.NewQuestions} 道题，{a.Data.NewDetails} 条作答记录。", "已加入错题本"); }; actions.Children.Add(wrong);
+                var wrong = new Button { Content = UiStrings.Text("整轮错题入本"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; wrong.Click += async (_, _) => { var a = await _services.Records.AddWrongAsync(s.SessionId); if (!a.IsSuccess) ShowError(a.Error!); else ShowMessage(L($"新增 {a.Data!.NewQuestions} 道题，{a.Data.NewDetails} 条作答记录。", $"Added {a.Data!.NewQuestions} question(s) and {a.Data.NewDetails} mistake record(s).", $"{a.Data!.NewQuestions} 問・{a.Data.NewDetails} 件の記録を追加しました。"), UiStrings.Text("已加入错题本")); }; actions.Children.Add(wrong);
                 actions.Children.Add(ActionButton(CategoryLabel, async (_, _) => await Manage(ArchiveAction.Categorize)));
                 var remove = ActionButton(L("删除","Delete","削除"), async (_, _) => await Manage(ArchiveAction.Trash));
                 if (s.ExamDeadlineUtc != null && s.ExamSubmittedUtc == null)

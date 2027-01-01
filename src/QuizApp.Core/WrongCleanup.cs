@@ -39,7 +39,10 @@ internal sealed partial class Services
 
             // Refuse ambiguous provenance or an attempt added after this practice began.
             if (entry.Attempts.Any(a=>a.SourceBank?.Id != item.SourceBank?.Id)) continue;
-            var attempts = entry.Attempts.Select(a=>new WrongKey(a.SessionId,a.QuestionId,a.RevisionId)).ToArray();
+            var attempts = entry.Attempts
+                .Select(a=>new WrongKey(a.OriginId ?? a.SessionId,a.QuestionId,a.RevisionId))
+                .Distinct()
+                .ToArray();
             if (item.WrongOrigins != null)
             {
                 if (!item.WrongOrigins.ToHashSet().SetEquals(attempts)) continue;
@@ -107,7 +110,7 @@ internal sealed partial class Services
                             """;
                         cmd.ExecuteNonQuery();
                     }
-                    cmd.CommandText = "INSERT INTO wrong_removed(origin,question_id,review) VALUES($origin,$id,$round)";
+                    cmd.CommandText = "INSERT OR IGNORE INTO wrong_removed(origin,question_id,review) VALUES($origin,$id,$round)";
                     var origin = cmd.Parameters.Add("$origin",SqliteType.Text);
                     var id = cmd.Parameters.Add("$id",SqliteType.Text);
                     foreach (var target in targets)

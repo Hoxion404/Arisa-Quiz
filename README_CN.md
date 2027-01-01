@@ -4,9 +4,9 @@
 
 Arisa Quiz 是一款 Windows 离线刷题应用。你可以导入自己的题库，按章节练习，随时从存档继续。题库和练习记录都保存在本机。
 
-## [下载 Windows x64 版](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc26/Arisa-Quiz-v1-rc26-win-x64.zip)
+## [下载 Windows x64 版](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc27/Arisa-Quiz-v1-rc27-win-x64.zip)
 
-RC26 · ZIP 压缩包，70.9 MiB · [版本说明](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc26)
+RC27 · ZIP 压缩包，70.9 MiB · [版本说明](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc27)
 
 右键点击下载的 ZIP，选择「全部解压」。打开解压后的文件夹，双击 **`QuizApp.exe`** 即可启动。请保留同目录的其他文件，软件已包含 .NET 桌面运行时。
 
@@ -28,7 +28,7 @@ RC26 · ZIP 压缩包，70.9 MiB · [版本说明](https://github.com/Hoxion404/
 
 存档页支持自定义分类、排序和存档回收站。答题时可以将单题加入错题本；练习结束后，也可以打开对应存档点击「整轮错题入本」。
 
-错题本支持按组、题库、章节和子章节目录树浏览，可跨目录勾选并一键发起错题专练。专练结束后可手动一键移除本轮答对的错题，并随时撤销。答对了但还想复习的题目，可以加星标集中查看。
+错题本支持按组、题库、章节和子章节目录树浏览，可跨目录勾选并一键发起错题专练。专练结束后可手动一键移除本轮答对的错题，并随时撤销。练习或回看时，答对或跳过的题也可以手动加入错题本，不影响正确率。开练前可选原顺序或乱序。选项顺序不变，续练时保留本轮题序。
 
 ## 制作题库
 
