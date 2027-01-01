@@ -1,42 +1,42 @@
 # Arisa Quiz
 
-简体中文 · [English](README.en.md)
+[简体中文](README_CN.md) · English
 
-Arisa Quiz 是一款 Windows 离线刷题应用。你可以导入自己的题库，按章节练习，随时从存档继续。题库和练习记录都保存在本机。
+Arisa Quiz is an offline quiz app for Windows. Import your own question banks, practice by chapter, and resume a saved session at any time. Your questions and practice history stay on your device.
 
-## [下载 Windows x64 版](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc26/Arisa-Quiz-v1-rc26-win-x64.zip)
+## [Download for Windows x64](https://github.com/Hoxion404/Arisa-Quiz/releases/download/v1-rc26/Arisa-Quiz-v1-rc26-win-x64.zip)
 
-RC26 · ZIP 压缩包，70.9 MiB · [版本说明](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc26)
+RC26 · 70.9 MiB ZIP · [Release notes](https://github.com/Hoxion404/Arisa-Quiz/releases/tag/v1-rc26)
 
-右键点击下载的 ZIP，选择「全部解压」。打开解压后的文件夹，双击 **`QuizApp.exe`** 即可启动。请保留同目录的其他文件，软件已包含 .NET 桌面运行时。
+Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **`QuizApp.exe`**. Keep the other files in the folder. The .NET desktop runtime is included.
 
-## 第一次练习
+## Try a practice session
 
-1. 将 `samples` 文件夹里的 `五种题型合成样本.quizbank.json` 拖入窗口，或点击「导入题库」选择文件。
-2. 在预览中核对题目和答案，点击「确认导入」。
-3. 选择要练习的章节，按题库顺序或随机出题，点击「开始练习」。
+1. Drag a `.quizbank.json` file from the `samples` folder into the window or select **Import bank** and choose the file.
+2. Check the questions and answers in the preview, then select **Confirm import**.
+3. Choose the chapters to practice, keep the original order or shuffle the questions, then select **Start practice**.
 
-示例包含单选、多选、不定项、填空和简答五种题型。简答题可对照参考答案和得分点自评。
+The sample covers five question types — single choice, multiple choice, one or more correct choices, fill in the blank, and short answer. For short answers, use the reference answer and scoring criteria to grade your response.
 
-## 题库回收站与导入冲突
+## Recycle bin and import conflicts
 
-在「题库管理 → 回收站」中可以整批恢复已删除的目录项，也可以单项「永久删除」或「清空回收站」（需核对完整范围并不可恢复确认）。
+In **Question banks → Recycle bin**, you can restore deleted batches, permanently delete individual batches, or empty the catalog recycle bin after reviewing the exact scope and irreversible confirmation.
 
-拖入或导入 `.quizbank.json` 发生标识冲突时，导入预览会区分现有活动题库冲突与回收站冲突。若仅与回收站中的单个同名整库冲突且无歧义，可在核对目标后一键永久删除该回收站同名项并继续原导入；遇到活动题库冲突或回收站歧义时会自动保护，仍可选择「取消」或「另存为新题库」。
+When importing a `.quizbank.json` file encounters an ID conflict, the import preview distinguishes active bank conflicts from recycle bin conflicts. If the ID only collides unambiguously with a single same-name whole bank in the recycle bin, you can review the exact target and permanently delete that recycle bin entry while continuing the original import in one step. Active or ambiguous conflicts stay protected with **Cancel** and **Save as a new bank**.
 
-## 存档与复习错题
+## Saved sessions and mistake review
 
-存档页支持自定义分类、排序和存档回收站。答题时可以将单题加入错题本；练习结束后，也可以打开对应存档点击「整轮错题入本」。
+**Archives** supports custom categories, sorting, and an archive trash. Save individual questions as you go, or open a session in **Archives** and select **Save all mistakes** to collect every question you missed in that session.
 
-错题本支持按组、题库、章节和子章节目录树浏览，可跨目录勾选并一键发起错题专练。专练结束后可手动一键移除本轮答对的错题，并随时撤销。答对了但还想复习的题目，可以加星标集中查看。
+The **Mistake notebook** organizes mistakes in an explorer-style tree by group, bank, chapter, and subchapter, with one-click mistake practice across folders. After a mistake practice round, you can manually remove correctly answered mistakes with undo support. Star questions you got right but want to revisit so they appear together across sessions.
 
-## 制作题库
+## Create a question bank
 
-已有题目和答案时，可以参考[题库格式与转换指南](docs/题库格式规则与外部AI转换.md)手动整理，也可以将指南和原题一起交给外部 AI 转换。将生成的 JSON 单独保存为 UTF-8 编码的 `.quizbank.json` 文件，导入时核对答案。
+Follow the [question bank format and conversion guide](docs/题库格式规则与外部AI转换.en.md) to format your questions and answers by hand, or give the guide and your source material to an external AI tool. Save only the JSON as a UTF-8 `.quizbank.json` file and check the answers in the import preview.
 
-## 从源码运行
+## Run from source
 
-在 Windows x64 上安装 .NET 10 SDK（版本见 [global.json](global.json)），然后在仓库根目录运行以下命令。
+On Windows x64, install the .NET 10 SDK specified in [global.json](global.json). Run this command from the repository root.
 
 ```powershell
 dotnet run --project src/QuizApp.Desktop/QuizApp.Desktop.csproj
